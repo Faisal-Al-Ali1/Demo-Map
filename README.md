@@ -1,16 +1,90 @@
-# React + Vite
+# 3D Map Demo (Baghdad International Expo)
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+This project is an interactive 3D map prototype built with React and Three.js tools.
 
-Currently, two official plugins are available:
+The goal is to recreate a venue-style map (Baghdad International Expo) in 3D, where users can:
+- Explore the site from different camera angles.
+- Identify halls/buildings by Arabic labels.
+- Click buildings to view quick information.
+- Understand zones through a visual legend.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Tech Stack
 
-## React Compiler
+- React (Vite)
+- Three.js
+- React Three Fiber (`@react-three/fiber`)
+- Drei helpers (`@react-three/drei`)
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Current Features
 
-## Expanding the ESLint configuration
+- Interactive 3D scene rendered in WebGL.
+- Custom building layout using tuned positions and sizes.
+- Arabic building names displayed as top labels.
+- Hover and selection feedback for buildings.
+- Details panel for the selected building.
+- Extra environment elements:
+	- Roads
+	- Boundary walls
+	- Green zones
+	- Restaurant
+	- Fountains
+	- Parking lots
+	- Main entrance gates
+- Orbit controls:
+	- Drag to rotate
+	- Scroll to zoom
+	- Pan enabled
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Project Structure
+
+```text
+src/
+	App.jsx        # Main 3D scene, map data, UI overlays
+	main.jsx       # React app entry point
+	index.css      # Global styles
+	App.css        # App-level styles (if used)
+```
+
+## Getting Started
+
+### 1) Install dependencies
+
+```bash
+npm install
+```
+
+### 2) Start development server
+
+```bash
+npm run dev
+```
+
+Then open the local URL shown in the terminal (usually `http://localhost:5173`).
+
+### 3) Build for production
+
+```bash
+npm run build
+```
+
+### 4) Preview production build
+
+```bash
+npm run preview
+```
+
+## Development Focus
+
+This repository is currently an experiment/prototype focused on map modeling and interaction.
+
+Near-term goals:
+- Improve spatial accuracy to match the real 2D reference map.
+- Add search/filter by hall name or category.
+- Add routing/navigation between key locations.
+- Improve mobile interaction and performance.
+- Connect building metadata from an external data source.
+
+## Notes
+
+- This is an actively evolving demo.
+- Building coordinates, colors, and categories are subject to refinement as the map gets more accurate.
