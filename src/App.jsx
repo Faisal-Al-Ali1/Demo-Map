@@ -1,862 +1,936 @@
-import { Canvas } from "@react-three/fiber";
-import {
-  OrbitControls,
-  Environment,
-  Text,
-  RoundedBox,
-  Cylinder,
-  Html,
-} from "@react-three/drei";
-import { useState, useRef } from "react";
+import { useMemo, useState, useRef, useCallback, useEffect } from "react";
 
-// ─── BUILDING DATA (positions tuned to match the 2D map) ───────────────────
+const IMAGE_W = 1200;
+const IMAGE_H = 900;
+const TRACE_STORAGE_KEY = "expo-map-traced-polygons";
+
+const KIND_META = {
+  Parking: { color: "#B14B3F", label: "Parking" },
+  Exhibition: { color: "#3B6BB8", label: "Exhibition" },
+  Conference: { color: "#16A085", label: "Conference" },
+  Auditorium: { color: "#8E44AD", label: "Auditorium" },
+  Service: { color: "#D97706", label: "Service" },
+  Public: { color: "#475569", label: "Public" },
+  VIP: { color: "#B8860B", label: "VIP" },
+};
+
 const BUILDINGS = [
-  // Top row (north)
   {
-    id: 1,
-    nameAr: "قاعة دجلة",
-    pos: [-3.5, 0, -8],
-    size: [3.8, 1.6, 2.2],
-    rot: 0,
-    color: "#bfdbfe",
-    hcolor: "#93c5fd",
-    group: "halls",
+    id: "H-01",
+    name: "Baghdad Hall",
+    kind: "Exhibition",
+    points: "709,60 747,122 595,186 561,123 711,62",
+    info: "Flagship exhibition hall hosting national pavilions and headline events.",
+    capacity: "2,500 visitors",
+    area: "9,800 m²",
+    access: "North Concourse",
   },
   {
-    id: 2,
-    nameAr: "بغداد",
-    pos: [3.2, 0, -9],
-    size: [4.2, 1.8, 2.4],
-    rot: 0,
-    color: "#bfdbfe",
-    hcolor: "#93c5fd",
-    group: "halls",
+    id: "D-01",
+    name: "القاعة الماسية",
+    kind: "VIP",
+    points: "528,144 597,212 553,252 480,179 527,144",
+    info: "Premium Diamond Hall reserved for luxury showcases, ceremonies and high-profile receptions.",
+    capacity: "600 guests",
+    area: "4,100 m²",
+    access: "VIP Entrance",
   },
   {
-    id: 3,
-    nameAr: "السروح 1",
-    pos: [10.5, 0, -7.5],
-    size: [3.2, 1.5, 3.8],
-    rot: 0.18,
-    color: "#d8b4fe",
-    hcolor: "#c084fc",
-    group: "special",
-  },
-
-  // VIP / Hammurabi row
-  {
-    id: 4,
-    nameAr: "قاعة كبار الزوار",
-    pos: [7, 0, -5.5],
-    size: [3.8, 2.0, 2.8],
-    rot: 0.18,
-    color: "#fde68a",
-    hcolor: "#fcd34d",
-    group: "vip",
+    id: "H-02",
+    name: "Al-Sorouh 1",
+    kind: "Exhibition",
+    points: "805,231 873,282 847,313 777,259 804,231",
+    info: "Premium pavilion on the eastern edge, oriented along the boulevard.",
+    capacity: "650 visitors",
+    area: "3,100 m²",
+    access: "East Boulevard",
   },
   {
-    id: 5,
-    nameAr: "حمورابي",
-    pos: [1.5, 0, -5.2],
-    size: [3.0, 1.5, 2.2],
-    rot: 0.18,
-    color: "#bfdbfe",
-    hcolor: "#93c5fd",
-    group: "halls",
-  },
-
-  // Ur / Erbil column (left-center)
-  {
-    id: 6,
-    nameAr: "أور",
-    pos: [-5.5, 0, -5.5],
-    size: [2.6, 1.6, 2.4],
-    rot: 0,
-    color: "#bbf7d0",
-    hcolor: "#86efac",
-    group: "halls",
+    id: "H-03",
+    name: "Aour Hall",
+    kind: "Exhibition",
+    points: "443,195 437,289 386,289 394,194 442,194",
+    info: "Mid-size hall for sectoral exhibitions and product showcases.",
+    capacity: "750 visitors",
+    area: "3,200 m²",
+    access: "West Concourse",
   },
   {
-    id: 7,
-    nameAr: "أربيل",
-    pos: [-2.5, 0, -5.5],
-    size: [2.8, 1.6, 2.4],
-    rot: 0,
-    color: "#bbf7d0",
-    hcolor: "#86efac",
-    group: "halls",
-  },
-
-  // Central diagonal strip
-  {
-    id: 8,
-    nameAr: "نينوى",
-    pos: [5, 0, -2.5],
-    size: [3.0, 1.5, 2.2],
-    rot: -0.42,
-    color: "#bfdbfe",
-    hcolor: "#93c5fd",
-    group: "halls",
+    id: "H-04",
+    name: "Arbil Hall",
+    kind: "Exhibition",
+    points: "491,220 489,290 449,290 455,218 489,218",
+    info: "Compact hall ideal for boutique exhibitors and niche product launches.",
+    capacity: "400 visitors",
+    area: "1,800 m²",
+    access: "West Concourse",
   },
   {
-    id: 9,
-    nameAr: "سامراء",
-    pos: [3, 0, 0.3],
-    size: [3.2, 1.4, 2.0],
-    rot: -0.42,
-    color: "#bfdbfe",
-    hcolor: "#93c5fd",
-    group: "halls",
+    id: "H-05",
+    name: "Ishtaar Hall",
+    kind: "Exhibition",
+    points: "606,233 648,272 620,294 597,288 574,266 606,234",
+    info: "Themed exhibition space named after the Mesopotamian goddess of love and war.",
+    capacity: "550 visitors",
+    area: "2,600 m²",
+    access: "Central Plaza",
   },
   {
-    id: 10,
-    nameAr: "الرافدين",
-    pos: [1.2, 0, 3.2],
-    size: [3.4, 1.5, 2.0],
-    rot: -0.42,
-    color: "#bfdbfe",
-    hcolor: "#93c5fd",
-    group: "halls",
-  },
-
-  // Right side (ministry / bank strip)
-  {
-    id: 11,
-    nameAr: "مصرف الرشيد",
-    pos: [9.5, 0, -1],
-    size: [2.0, 1.3, 2.4],
-    rot: -0.42,
-    color: "#fed7aa",
-    hcolor: "#fdba74",
-    group: "bank",
+    id: "H-06",
+    name: "Hamouraby Hall",
+    kind: "Exhibition",
+    points: "638,281 673,312 644,342 608,307 637,281",
+    info: "Mid-size pavilion suited for trade displays and corporate booths.",
+    capacity: "500 visitors",
+    area: "2,400 m²",
+    access: "Central Plaza",
   },
   {
-    id: 12,
-    nameAr: "وزارة الصناعة",
-    pos: [9, 0, 2.2],
-    size: [2.2, 1.5, 2.2],
-    rot: -0.42,
-    color: "#fed7aa",
-    hcolor: "#fdba74",
-    group: "bank",
+    id: "H-07",
+    name: "Salah Al-Deen Hall",
+    kind: "Exhibition",
+    points: "430,301 425,378 376,378 383,301 429,301",
+    info: "Conference-style hall for sectoral expos and live demonstrations.",
+    capacity: "450 visitors",
+    area: "2,000 m²",
+    access: "West Concourse",
   },
   {
-    id: 13,
-    nameAr: "المصرف الإسلامي العراقي",
-    pos: [7.8, 0, 5.5],
-    size: [4.5, 2.0, 2.8],
-    rot: -0.42,
-    color: "#fca5a5",
-    hcolor: "#f87171",
-    group: "special",
-  },
-
-  // Hall 27 / Salah Al-Deen
-  {
-    id: 14,
-    nameAr: "قاعة 27",
-    pos: [-1.5, 0, -2.8],
-    size: [2.8, 1.4, 2.2],
-    rot: 0,
-    color: "#e5e7eb",
-    hcolor: "#d1d5db",
-    group: "halls",
+    id: "H-08",
+    name: "Babylon Hall",
+    kind: "Exhibition",
+    points: "596,302 652,355 624,383 568,327 596,302",
+    info: "Long-span hall for industrial machinery and large-format displays.",
+    capacity: "850 visitors",
+    area: "3,800 m²",
+    access: "Central Plaza",
   },
   {
-    id: 15,
-    nameAr: "صلاح الدين",
-    pos: [-3, 0, -0.5],
-    size: [2.8, 1.4, 2.2],
-    rot: 0,
-    color: "#e5e7eb",
-    hcolor: "#d1d5db",
-    group: "halls",
+    id: "H-09",
+    name: "Naynawah Hall",
+    kind: "Exhibition",
+    points: "715,327 787,393 750,434 678,366 715,328",
+    info: "East-wing pavilion for technology, energy and industry exhibits.",
+    capacity: "600 visitors",
+    area: "2,800 m²",
+    access: "East Boulevard",
   },
   {
-    id: 16,
-    nameAr: "البصرة",
-    pos: [-3, 0, 2.2],
-    size: [2.8, 1.3, 2.0],
-    rot: 0,
-    color: "#e5e7eb",
-    hcolor: "#d1d5db",
-    group: "halls",
-  },
-
-  // Left column (Akkad / Missan strip)
-  {
-    id: 17,
-    nameAr: "أكد",
-    pos: [-10.5, 0, -1.5],
-    size: [2.4, 1.5, 2.0],
-    rot: 0,
-    color: "#bbf7d0",
-    hcolor: "#86efac",
-    group: "halls",
+    id: "H-10",
+    name: "Samarra'a Hall",
+    kind: "Exhibition",
+    points: "673,379 737,440 698,481 636,419 674,379",
+    info: "Heritage-themed exhibition hall on the eastern axis.",
+    capacity: "500 visitors",
+    area: "2,400 m²",
+    access: "East Boulevard",
   },
   {
-    id: 18,
-    nameAr: "الفرات",
-    pos: [-10.5, 0, 0.8],
-    size: [2.4, 1.4, 2.0],
-    rot: 0,
-    color: "#bbf7d0",
-    hcolor: "#86efac",
-    group: "halls",
+    id: "H-11",
+    name: "Al-Faiha'a Hall",
+    kind: "Exhibition",
+    points: "427,385 424,430 369,431 374,385 426,385",
+    info: "Compact exhibition floor for SMEs, startups and creative pavilions.",
+    capacity: "350 visitors",
+    area: "1,700 m²",
+    access: "West Concourse",
   },
   {
-    id: 19,
-    nameAr: "الورقاء",
-    pos: [-10.5, 0, 3.1],
-    size: [2.4, 1.4, 2.0],
-    rot: 0,
-    color: "#bbf7d0",
-    hcolor: "#86efac",
-    group: "halls",
+    id: "R-01",
+    name: "Mandi Restaurant",
+    kind: "Service",
+    points: "422,442 421,470 389,470 392,442 422,442",
+    info: "Traditional Iraqi cuisine restaurant with full table service and outdoor seating.",
+    capacity: "120 seats",
+    area: "750 m²",
+    access: "Central Plaza",
   },
   {
-    id: 20,
-    nameAr: "النجف الأشرف",
-    pos: [-10.5, 0, 5.3],
-    size: [2.4, 1.4, 2.0],
-    rot: 0,
-    color: "#bbf7d0",
-    hcolor: "#86efac",
-    group: "halls",
+    id: "H-12",
+    name: "Al-Sorouh 2",
+    kind: "Exhibition",
+    points: "503,505 501,571 422,571 427,503 502,504",
+    info: "Companion pavilion to Al-Sorouh 1, hosting overflow and specialty exhibits.",
+    capacity: "450 visitors",
+    area: "2,200 m²",
+    access: "South Concourse",
   },
   {
-    id: 21,
-    nameAr: "آشور",
-    pos: [-10.5, 0, 7.4],
-    size: [2.4, 1.4, 2.0],
-    rot: 0,
-    color: "#bbf7d0",
-    hcolor: "#86efac",
-    group: "halls",
-  },
-  {
-    id: 22,
-    nameAr: "ميسان",
-    pos: [-10.5, 0, 9.2],
-    size: [2.4, 1.3, 1.8],
-    rot: 0,
-    color: "#bbf7d0",
-    hcolor: "#86efac",
-    group: "halls",
-  },
-
-  // Bottom row
-  {
-    id: 23,
-    nameAr: "السروح 2",
-    pos: [-1, 0, 7],
-    size: [2.8, 1.3, 1.8],
-    rot: 0,
-    color: "#d8b4fe",
-    hcolor: "#c084fc",
-    group: "special",
-  },
-  {
-    id: 24,
-    nameAr: "أمانة بغداد",
-    pos: [1.8, 0, 7.8],
-    size: [3.0, 1.3, 1.8],
-    rot: 0,
-    color: "#fed7aa",
-    hcolor: "#fdba74",
-    group: "bank",
-  },
-  {
-    id: 25,
-    nameAr: "قاعة 29",
-    pos: [-5.5, 0, 8.8],
-    size: [2.4, 1.3, 1.8],
-    rot: 0,
-    color: "#e5e7eb",
-    hcolor: "#d1d5db",
-    group: "halls",
-  },
-  {
-    id: 26,
-    nameAr: "ذي قار",
-    pos: [-2.8, 0, 9.5],
-    size: [2.4, 1.3, 1.8],
-    rot: 0,
-    color: "#bbf7d0",
-    hcolor: "#86efac",
-    group: "halls",
-  },
-  {
-    id: 27,
-    nameAr: "ديالى",
-    pos: [-7.5, 0, 7.5],
-    size: [2.4, 1.3, 1.8],
-    rot: 0,
-    color: "#bbf7d0",
-    hcolor: "#86efac",
-    group: "halls",
-  },
-  {
-    id: 28,
-    nameAr: "دجلة",
-    pos: [-7.5, 0, 5],
-    size: [2.4, 1.4, 2.0],
-    rot: 0,
-    color: "#bbf7d0",
-    hcolor: "#86efac",
-    group: "halls",
+    id: "H-13",
+    name: "Al-Rafidain Hall",
+    kind: "Exhibition",
+    points: "627,433 694,498 657,539 591,470 627,434",
+    info: "Mid-axis hall named after the Land of Two Rivers — hosts cultural and trade exhibits.",
+    capacity: "550 visitors",
+    area: "2,500 m²",
+    access: "Central Plaza",
   },
 ];
 
-const GROUP_COLORS = {
-  halls: { bg: "#bfdbfe", label: "Exhibition Halls" },
-  special: { bg: "#d8b4fe", label: "Special Venues" },
-  vip: { bg: "#fde68a", label: "VIP / Lounge" },
-  bank: { bg: "#fed7aa", label: "Banks & Ministry" },
-};
-
-// ─── BUILDING COMPONENT ─────────────────────────────────────────────────────
-function Building({
-  id,
-  nameAr,
-  pos,
-  size,
-  rot,
-  color,
-  hcolor,
-  onSelect,
-  isSelected,
-}) {
-  const [hovered, setHovered] = useState(false);
-  const active = hovered || isSelected;
-
-  return (
-    <group
-      position={[pos[0], size[1] / 2, pos[2]]}
-      rotation={[0, rot, 0]}
-      onClick={(e) => {
-        e.stopPropagation();
-        onSelect({ id, nameAr });
-      }}
-      onPointerOver={(e) => {
-        e.stopPropagation();
-        setHovered(true);
-        document.body.style.cursor = "pointer";
-      }}
-      onPointerOut={() => {
-        setHovered(false);
-        document.body.style.cursor = "default";
-      }}
-    >
-      <RoundedBox
-        args={size}
-        radius={0.07}
-        smoothness={3}
-        castShadow
-        receiveShadow
-      >
-        <meshStandardMaterial
-          color={active ? hcolor : color}
-          roughness={0.3}
-          metalness={0.05}
-        />
-      </RoundedBox>
-
-      {/* Top edge highlight */}
-      <mesh
-        position={[0, size[1] / 2 + 0.01, 0]}
-        rotation={[-Math.PI / 2, 0, 0]}
-      >
-        <planeGeometry args={[size[0] - 0.1, size[2] - 0.1]} />
-        <meshStandardMaterial
-          color={active ? hcolor : "#ffffff"}
-          opacity={0.4}
-          transparent
-        />
-      </mesh>
-
-      {/* Label */}
-      <Text
-        position={[0, size[1] / 2 + 0.12, 0]}
-        rotation={[-Math.PI / 2, 0, 0]}
-        fontSize={active ? 0.38 : 0.3}
-        color={active ? "#1e3a5f" : "#374151"}
-        anchorX="center"
-        anchorY="middle"
-        // font="https://fonts.gstatic.com/s/notokufiarabic/v22/CSRp4ydQnPyaDxEXLFF6LZVLKrodhu8t57o1kDc5Wh5v24LPnz91.woff2"
-        maxWidth={size[0] - 0.1}
-      >
-        {nameAr}
-      </Text>
-
-      {/* Selected ring */}
-      {isSelected && (
-        <mesh
-          position={[0, -size[1] / 2 + 0.01, 0]}
-          rotation={[-Math.PI / 2, 0, 0]}
-        >
-          <ringGeometry
-            args={[
-              Math.max(size[0], size[2]) * 0.6,
-              Math.max(size[0], size[2]) * 0.7,
-              32,
-            ]}
-          />
-          <meshStandardMaterial color="#3b82f6" />
-        </mesh>
-      )}
-    </group>
-  );
+function getCentroid(points) {
+  const pts = points
+    .trim()
+    .split(/\s+/)
+    .map((p) => p.split(",").map(Number));
+  const cx = pts.reduce((s, [x]) => s + x, 0) / pts.length;
+  const cy = pts.reduce((s, [, y]) => s + y, 0) / pts.length;
+  return [cx, cy];
 }
 
-// ─── GROUND ELEMENTS ────────────────────────────────────────────────────────
-function Ground() {
-  return (
-    <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow position={[0, 0, 0]}>
-      <planeGeometry args={[34, 26]} />
-      <meshStandardMaterial color="#e8edf2" roughness={0.9} />
-    </mesh>
+const LEGEND = [...new Set(BUILDINGS.map((b) => b.kind))];
+
+export default function InteractiveSiteMap() {
+  const [selectedId, setSelectedId] = useState(null);
+  const [hoveredId, setHoveredId] = useState(null);
+  const [filter, setFilter] = useState(null);
+  const [vb, setVb] = useState({ x: 0, y: 0, w: IMAGE_W, h: IMAGE_H });
+
+  // === Trace tool state ===
+  const [traceMode, setTraceMode] = useState(false);
+  const [currentPoints, setCurrentPoints] = useState([]);
+  const [savedPolygons, setSavedPolygons] = useState(() => {
+    try {
+      const s = localStorage.getItem(TRACE_STORAGE_KEY);
+      return s ? JSON.parse(s) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [namingPolygon, setNamingPolygon] = useState(null);
+  const [copyStatus, setCopyStatus] = useState("");
+
+  useEffect(() => {
+    localStorage.setItem(TRACE_STORAGE_KEY, JSON.stringify(savedPolygons));
+  }, [savedPolygons]);
+
+  const svgRef = useRef(null);
+  const isPanning = useRef(false);
+  const panStart = useRef(null);
+  const pointerMoved = useRef(false);
+
+  const selected = useMemo(
+    () => BUILDINGS.find((b) => b.id === selectedId),
+    [selectedId],
   );
-}
 
-function Road({ pos, size, rot = 0 }) {
-  return (
-    <mesh position={[pos[0], 0.02, pos[2]]} rotation={[-Math.PI / 2, 0, rot]}>
-      <planeGeometry args={size} />
-      <meshStandardMaterial color="#d1d5db" roughness={0.9} />
-    </mesh>
+  const zoom = useCallback((factor, cx, cy) => {
+    setVb((prev) => {
+      const ocx = cx !== undefined ? cx : prev.x + prev.w / 2;
+      const ocy = cy !== undefined ? cy : prev.y + prev.h / 2;
+      const newW = Math.max(220, Math.min(IMAGE_W * 1.5, prev.w * factor));
+      const newH = Math.max(165, Math.min(IMAGE_H * 1.5, prev.h * factor));
+      return {
+        x: ocx - (ocx - prev.x) * (newW / prev.w),
+        y: ocy - (ocy - prev.y) * (newH / prev.h),
+        w: newW,
+        h: newH,
+      };
+    });
+  }, []);
+
+  const handleWheel = useCallback(
+    (e) => {
+      e.preventDefault();
+      const rect = svgRef.current.getBoundingClientRect();
+      const mx = ((e.clientX - rect.left) / rect.width) * vb.w + vb.x;
+      const my = ((e.clientY - rect.top) / rect.height) * vb.h + vb.y;
+      zoom(e.deltaY > 0 ? 1.16 : 0.86, mx, my);
+    },
+    [vb, zoom],
   );
-}
 
-function GrassArea({ pos, size, rot = 0 }) {
+  useEffect(() => {
+    const el = svgRef.current;
+    if (!el) return;
+    el.addEventListener("wheel", handleWheel, { passive: false });
+    return () => el.removeEventListener("wheel", handleWheel);
+  }, [handleWheel]);
+
+  const handlePointerDown = (e) => {
+    if (!traceMode && e.target.closest(".zone")) return;
+    isPanning.current = true;
+    panStart.current = { x: e.clientX, y: e.clientY, vb: { ...vb } };
+    pointerMoved.current = false;
+    svgRef.current.setPointerCapture(e.pointerId);
+  };
+  const handlePointerMove = (e) => {
+    if (!isPanning.current) return;
+    const dxPx = e.clientX - panStart.current.x;
+    const dyPx = e.clientY - panStart.current.y;
+    if (Math.abs(dxPx) > 3 || Math.abs(dyPx) > 3) {
+      pointerMoved.current = true;
+    }
+    const dx = (dxPx / svgRef.current.clientWidth) * vb.w;
+    const dy = (dyPx / svgRef.current.clientHeight) * vb.h;
+    const p = panStart.current.vb;
+    setVb({ x: p.x - dx, y: p.y - dy, w: p.w, h: p.h });
+  };
+  const handlePointerUp = (e) => {
+    const wasClick = !pointerMoved.current;
+    isPanning.current = false;
+
+    if (wasClick && traceMode && !namingPolygon) {
+      const rect = svgRef.current.getBoundingClientRect();
+      const x = Math.round(((e.clientX - rect.left) / rect.width) * vb.w + vb.x);
+      const y = Math.round(((e.clientY - rect.top) / rect.height) * vb.h + vb.y);
+      setCurrentPoints((prev) => [...prev, [x, y]]);
+    }
+  };
+
+  const handleBuildingClick = (id) => {
+    setSelectedId((prev) => (prev === id ? null : id));
+  };
+
+  // === Trace tool actions ===
+  const enterTraceMode = () => {
+    setTraceMode(true);
+    setSelectedId(null);
+    setHoveredId(null);
+  };
+  const exitTraceMode = () => {
+    setTraceMode(false);
+    setCurrentPoints([]);
+    setNamingPolygon(null);
+  };
+  const undoPoint = () => setCurrentPoints((p) => p.slice(0, -1));
+  const clearCurrent = () => setCurrentPoints([]);
+  const closePolygon = () => {
+    if (currentPoints.length < 3) return;
+    const pointsStr = currentPoints.map(([x, y]) => `${x},${y}`).join(" ");
+    setNamingPolygon({ points: pointsStr, name: "" });
+  };
+  const savePolygon = () => {
+    if (!namingPolygon?.name.trim()) return;
+    setSavedPolygons((prev) => [
+      ...prev,
+      { name: namingPolygon.name.trim(), points: namingPolygon.points },
+    ]);
+    setNamingPolygon(null);
+    setCurrentPoints([]);
+  };
+  const deletePolygon = (idx) => {
+    setSavedPolygons((prev) => prev.filter((_, i) => i !== idx));
+  };
+  const copyAll = async () => {
+    const json = JSON.stringify(savedPolygons, null, 2);
+    try {
+      await navigator.clipboard.writeText(json);
+      setCopyStatus("Copied!");
+      setTimeout(() => setCopyStatus(""), 1500);
+    } catch {
+      setCopyStatus("Copy failed");
+    }
+  };
+  const copyOne = async (points) => {
+    try {
+      await navigator.clipboard.writeText(points);
+      setCopyStatus("Copied!");
+      setTimeout(() => setCopyStatus(""), 1500);
+    } catch {
+      setCopyStatus("Copy failed");
+    }
+  };
+
   return (
-    <mesh position={[pos[0], 0.015, pos[2]]} rotation={[-Math.PI / 2, 0, rot]}>
-      <planeGeometry args={size} />
-      <meshStandardMaterial color="#86efac" roughness={1} />
-    </mesh>
-  );
-}
-
-function OuterWall({ pos, size, rot = 0 }) {
-  return (
-    <mesh position={[pos[0], size[1] / 2, pos[2]]} rotation={[0, rot, 0]}>
-      <boxGeometry args={size} />
-      <meshStandardMaterial color="#cbd5e1" roughness={0.7} />
-    </mesh>
-  );
-}
-
-function Restaurant() {
-  return (
-    <group position={[-6, 0, 1.8]}>
-      <Cylinder args={[1.4, 1.4, 0.9, 48]} position={[0, 0.45, 0]} castShadow>
-        <meshStandardMaterial color="#fef3c7" roughness={0.4} />
-      </Cylinder>
-      <Text
-        position={[0, 1.06, 0]}
-        rotation={[-Math.PI / 2, 0, 0]}
-        fontSize={0.36}
-        color="#92400e"
-        anchorX="center"
-        anchorY="middle"
-      >
-        المطعم
-      </Text>
-    </group>
-  );
-}
-
-function Fountain({ pos }) {
-  return (
-    <group position={[pos[0], 0, pos[2]]}>
-      <Cylinder args={[0.7, 0.7, 0.12, 48]} position={[0, 0.06, 0]}>
-        <meshStandardMaterial color="#7dd3fc" roughness={0.1} metalness={0.2} />
-      </Cylinder>
-      <Cylinder args={[0.08, 0.08, 0.4, 12]} position={[0, 0.26, 0]}>
-        <meshStandardMaterial color="#e0f2fe" />
-      </Cylinder>
-    </group>
-  );
-}
-
-function ParkingLot({ pos }) {
-  return (
-    <group position={[pos[0], 0.03, pos[2]]}>
-      <mesh rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[5.5, 3.5]} />
-        <meshStandardMaterial color="#c8cdd4" />
-      </mesh>
-      {Array.from({ length: 4 }).map((_, row) =>
-        Array.from({ length: 7 }).map((_, col) => (
-          <mesh
-            key={`${row}-${col}`}
-            position={[-2.2 + col * 0.72, 0.08, -1.2 + row * 0.8]}
-            rotation={[0, 0, 0]}
-          >
-            <boxGeometry args={[0.55, 0.12, 0.28]} />
-            <meshStandardMaterial
-              color={(row + col) % 3 === 0 ? "#475569" : "#f1f5f9"}
-            />
-          </mesh>
-        )),
-      )}
-      <Text
-        position={[0, 0.15, 0]}
-        rotation={[-Math.PI / 2, 0, 0]}
-        fontSize={0.3}
-        color="#64748b"
-        anchorX="center"
-      >
-        P
-      </Text>
-    </group>
-  );
-}
-
-function EntranceGates({ pos }) {
-  return (
-    <group position={[pos[0], 0, pos[2]]}>
-      {[-2, 0, 2].map((x) => (
-        <group key={x} position={[x, 0, 0]}>
-          <Cylinder args={[0.18, 0.18, 1.4, 12]} position={[0, 0.7, 0]}>
-            <meshStandardMaterial color="#94a3b8" metalness={0.4} />
-          </Cylinder>
-          <mesh position={[0, 1.5, 0]}>
-            <coneGeometry args={[0.35, 0.6, 3]} />
-            <meshStandardMaterial color="#facc15" />
-          </mesh>
-        </group>
-      ))}
-      <mesh position={[0, 1.3, 0]} rotation={[0, 0, 0]}>
-        <boxGeometry args={[5, 0.08, 0.08]} />
-        <meshStandardMaterial color="#94a3b8" metalness={0.5} />
-      </mesh>
-      <Text
-        position={[0, 1.8, 0]}
-        rotation={[-Math.PI / 2, 0, 0]}
-        fontSize={0.4}
-        color="#1e3a5f"
-        anchorX="center"
-      >
-        المدخل الرئيسي
-      </Text>
-    </group>
-  );
-}
-
-// ─── SCENE ──────────────────────────────────────────────────────────────────
-function ExpoScene({ selected, onSelect }) {
-  return (
-    <>
-      <Ground />
-
-      {/* Outer boundary walls */}
-      <OuterWall pos={[0, 0, -12.5]} size={[34, 0.6, 0.3]} />
-      <OuterWall pos={[0, 0, 12.5]} size={[34, 0.6, 0.3]} />
-      <OuterWall pos={[-16.5, 0, 0]} size={[0.3, 0.6, 25]} />
-      <OuterWall pos={[16.5, 0, 0]} size={[0.3, 0.6, 25]} />
-
-      {/* Main roads */}
-      <Road pos={[0, 0, -3.8]} size={[34, 1.8]} />
-      <Road pos={[0, 0, 3.5]} size={[34, 1.8]} />
-      <Road pos={[0, 0, 7.2]} size={[34, 1.6]} />
-      <Road pos={[-7, 0, 0]} size={[2, 26]} />
-      <Road pos={[0, 0, 0]} size={[2, 26]} />
-      <Road pos={[6.5, 0, 0]} size={[2, 26]} />
-
-      {/* Diagonal road in center */}
-      <Road pos={[4, 0, 0]} size={[24, 1.5]} rot={-0.42} />
-      <Road pos={[4, 0, 0]} size={[24, 1.5]} rot={0.42} />
-
-      {/* Green areas */}
-      <GrassArea pos={[-4.5, 0, 1.5]} size={[4.5, 4.5]} />
-      <GrassArea pos={[8.5, 0, -5]} size={[3.5, 5]} rot={0.18} />
-      <GrassArea pos={[5, 0, -1.5]} size={[4, 4.5]} rot={-0.42} />
-
-      {/* Amenities */}
-      <Restaurant />
-      <Fountain pos={[10.5, -3.5]} />
-      <Fountain pos={[13.5, 7]} />
-      <ParkingLot pos={[-12.5, 9]} />
-      <ParkingLot pos={[12, -0.5]} />
-      <EntranceGates pos={[0, 11.8]} />
-
-      {/* Buildings */}
-      {BUILDINGS.map((b) => (
-        <Building
-          key={b.id}
-          {...b}
-          isSelected={selected?.id === b.id}
-          onSelect={onSelect}
-        />
-      ))}
-    </>
-  );
-}
-
-// ─── LEGEND ─────────────────────────────────────────────────────────────────
-function Legend() {
-  return (
-    <div
-      style={{
-        position: "absolute",
-        top: 16,
-        right: 16,
-        background: "rgba(255,255,255,0.92)",
-        backdropFilter: "blur(8px)",
-        borderRadius: 12,
-        padding: "14px 18px",
-        boxShadow: "0 4px 24px rgba(0,0,0,0.12)",
-        fontFamily: "'Segoe UI', sans-serif",
-        fontSize: 13,
-        color: "#374151",
-        minWidth: 190,
-      }}
-    >
+    <div className="grid grid-cols-[1fr_380px] w-screen h-screen overflow-hidden font-sans bg-[#F3F1EC] text-[#0F172A]">
+      {/* MAP PANEL */}
       <div
-        style={{
-          fontWeight: 700,
-          marginBottom: 10,
-          fontSize: 14,
-          color: "#111827",
-        }}
+        className="relative overflow-hidden bg-[#E9E5DD]"
+        style={traceMode ? { cursor: "crosshair" } : undefined}
       >
-        🏛 Expo Map Legend
-      </div>
-      {Object.entries(GROUP_COLORS).map(([key, val]) => (
-        <div
-          key={key}
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 8,
-            marginBottom: 6,
-          }}
-        >
-          <div
-            style={{
-              width: 18,
-              height: 18,
-              borderRadius: 4,
-              background: val.bg,
-              border: "1px solid rgba(0,0,0,0.1)",
-            }}
-          />
-          <span>{val.label}</span>
+        {/* Header */}
+        <div className="absolute top-5 left-5 z-10 flex items-center gap-3 bg-white/85 backdrop-blur-md border border-black/[0.06] rounded-2xl pl-2.5 pr-5 py-2 shadow-[0_8px_28px_-12px_rgba(15,23,42,0.18)]">
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#0F172A] to-[#1E293B] flex items-center justify-center shrink-0">
+            <span className="text-white text-[10px] font-bold tracking-[0.12em]">BIE</span>
+          </div>
+          <div className="leading-tight">
+            <div className="text-[13px] font-semibold tracking-tight text-[#0F172A]">
+              Baghdad International Expo
+            </div>
+            <div className="text-[10.5px] text-[#64748B] tracking-[0.08em] uppercase mt-0.5">
+              {traceMode ? "Trace Mode" : "Interactive Site Map"}
+            </div>
+          </div>
         </div>
-      ))}
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 8,
-          marginBottom: 0,
-          marginTop: 8,
-        }}
-      >
-        <div
-          style={{
-            width: 18,
-            height: 18,
-            borderRadius: 9,
-            background: "#7dd3fc",
-            border: "1px solid #38bdf8",
-          }}
-        />
-        <span>Fountain</span>
-      </div>
-      <div
-        style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 6 }}
-      >
-        <div
-          style={{
-            width: 18,
-            height: 10,
-            borderRadius: 3,
-            background: "#c8cdd4",
-            border: "1px solid #94a3b8",
-          }}
-        />
-        <span>Parking</span>
-      </div>
-      <div
-        style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 6 }}
-      >
-        <div
-          style={{
-            width: 18,
-            height: 14,
-            borderRadius: 9,
-            background: "#fef3c7",
-            border: "1px solid #d97706",
-          }}
-        />
-        <span>Restaurant</span>
-      </div>
-      <div
-        style={{
-          marginTop: 12,
-          paddingTop: 10,
-          borderTop: "1px solid #e5e7eb",
-          color: "#6b7280",
-          fontSize: 11,
-        }}
-      >
-        🖱 Drag to rotate · Scroll to zoom
-        <br />
-        Click a building for details
-      </div>
-    </div>
-  );
-}
 
-// ─── BUILDING INFO PANEL ────────────────────────────────────────────────────
-function InfoPanel({ selected, onClose }) {
-  if (!selected) return null;
-  const bldg = BUILDINGS.find((b) => b.id === selected.id);
-  const group = GROUP_COLORS[bldg?.group] || {};
-  return (
-    <div
-      style={{
-        position: "absolute",
-        bottom: 24,
-        left: "50%",
-        transform: "translateX(-50%)",
-        background: "rgba(255,255,255,0.96)",
-        backdropFilter: "blur(10px)",
-        borderRadius: 14,
-        padding: "16px 28px",
-        boxShadow: "0 8px 32px rgba(0,0,0,0.18)",
-        fontFamily: "'Segoe UI', sans-serif",
-        color: "#111827",
-        display: "flex",
-        alignItems: "center",
-        gap: 20,
-        minWidth: 300,
-      }}
-    >
-      <div
-        style={{
-          width: 44,
-          height: 44,
-          borderRadius: 10,
-          background: group.bg || "#e5e7eb",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          fontSize: 22,
-          flexShrink: 0,
-        }}
-      >
-        🏛
-      </div>
-      <div>
-        <div style={{ fontWeight: 700, fontSize: 17 }}>{selected.nameAr}</div>
-        {group.label && (
-          <div
-            style={{
-              marginTop: 5,
-              display: "inline-block",
-              background: group.bg,
-              color: "#374151",
-              padding: "2px 10px",
-              borderRadius: 20,
-              fontSize: 11,
-            }}
-          >
-            {group.label}
+        {/* Legend (hidden during trace) */}
+        {!traceMode && (
+          <div className="absolute top-5 right-5 z-10 flex flex-col gap-0.5 bg-white/85 backdrop-blur-md border border-black/[0.06] rounded-2xl p-2 shadow-[0_8px_28px_-12px_rgba(15,23,42,0.18)]">
+            <button
+              onClick={() => setFilter(null)}
+              className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[11px] font-medium transition-colors ${
+                filter === null
+                  ? "bg-[#0F172A] text-white"
+                  : "text-[#475569] hover:bg-black/[0.04]"
+              }`}
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-current opacity-70" />
+              All Zones
+            </button>
+            {LEGEND.map((k) => {
+              const meta = KIND_META[k];
+              const active = filter === k;
+              return (
+                <button
+                  key={k}
+                  onClick={() => setFilter(active ? null : k)}
+                  className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-[#475569] hover:bg-black/[0.04] transition-colors"
+                  style={active ? { background: `${meta.color}14`, color: meta.color } : {}}
+                >
+                  <span className="w-1.5 h-1.5 rounded-full" style={{ background: meta.color }} />
+                  {meta.label}
+                </button>
+              );
+            })}
           </div>
         )}
+
+        {/* Trace mode banner */}
+        {traceMode && (
+          <div className="absolute top-5 right-5 z-10 flex items-center gap-2 bg-[#F97316] text-white rounded-full px-4 py-2 shadow-[0_8px_28px_-12px_rgba(249,115,22,0.5)]">
+            <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
+            <span className="text-[12px] font-semibold tracking-wide">TRACE MODE</span>
+          </div>
+        )}
+
+        {/* SVG Map */}
+        <svg
+          ref={svgRef}
+          className="w-full h-full block select-none"
+          style={{ cursor: traceMode ? "crosshair" : "grab" }}
+          viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`}
+          preserveAspectRatio="xMidYMid meet"
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+        >
+          <image
+            href="/site-map.jpeg"
+            x="0"
+            y="0"
+            width={IMAGE_W}
+            height={IMAGE_H}
+            preserveAspectRatio="none"
+            style={{ pointerEvents: "none" }}
+          />
+
+          {/* Existing zones — hidden during trace */}
+          {!traceMode &&
+            BUILDINGS.map((b) => {
+              const isActive = selectedId === b.id;
+              const isHovered = hoveredId === b.id;
+              const isDimmed = filter && filter !== b.kind;
+              const meta = KIND_META[b.kind];
+
+              return (
+                <g
+                  key={b.id}
+                  opacity={isDimmed ? 0.18 : 1}
+                  style={{ transition: "opacity 0.35s ease" }}
+                >
+                  <polygon
+                    className="zone"
+                    points={b.points}
+                    fill={meta.color}
+                    fillOpacity={isActive ? 0.08 : isHovered ? 0.12 : 0.001}
+                    stroke={meta.color}
+                    strokeOpacity={isActive ? 1 : isHovered ? 0.7 : 0}
+                    strokeWidth={isActive ? 2.2 : 1.4}
+                    strokeLinejoin="round"
+                    style={{
+                      cursor: "pointer",
+                      filter: isActive ? `drop-shadow(0 0 10px ${meta.color}AA)` : "none",
+                      transition:
+                        "fill-opacity 0.25s ease, stroke-opacity 0.25s ease, stroke-width 0.25s ease, filter 0.3s ease",
+                    }}
+                    onClick={() => handleBuildingClick(b.id)}
+                    onPointerEnter={() => setHoveredId(b.id)}
+                    onPointerLeave={() => setHoveredId(null)}
+                  />
+                </g>
+              );
+            })}
+
+          {/* Hover/selected labels */}
+          {!traceMode &&
+            BUILDINGS.map((b) => {
+              const isActive = selectedId === b.id;
+              const isHovered = hoveredId === b.id;
+              const isDimmed = filter && filter !== b.kind;
+              if (isDimmed || (!isActive && !isHovered)) return null;
+              const meta = KIND_META[b.kind];
+              const [cx, cy] = getCentroid(b.points);
+              const labelY = cy - 38;
+              const labelW = b.name.length * 6.2 + 28;
+
+              return (
+                <g key={`label-${b.id}`} pointerEvents="none">
+                  <line x1={cx} y1={cy - 4} x2={cx} y2={labelY + 12} stroke={meta.color} strokeWidth={1} strokeOpacity={0.45} />
+                  <circle cx={cx} cy={cy} r={4} fill={meta.color} />
+                  <circle cx={cx} cy={cy} r={1.8} fill="white" />
+                  <g transform={`translate(${cx} ${labelY})`}>
+                    <rect
+                      x={-labelW / 2}
+                      y={-11}
+                      width={labelW}
+                      height={22}
+                      rx={11}
+                      fill="white"
+                      stroke={meta.color}
+                      strokeOpacity={0.22}
+                      strokeWidth={1}
+                      style={{ filter: "drop-shadow(0 4px 10px rgba(15,23,42,0.12))" }}
+                    />
+                    <text x={0} y={4} textAnchor="middle" fontSize="11" fontWeight="600" fill="#0F172A">
+                      {b.name}
+                    </text>
+                  </g>
+                </g>
+              );
+            })}
+
+          {/* === TRACE OVERLAY === */}
+          {traceMode && (
+            <>
+              {/* Saved polygons */}
+              {savedPolygons.map((p, i) => {
+                const [cx, cy] = getCentroid(p.points);
+                const labelW = p.name.length * 6.2 + 24;
+                return (
+                  <g key={`saved-${i}`} pointerEvents="none">
+                    <polygon
+                      points={p.points}
+                      fill="rgba(249, 115, 22, 0.16)"
+                      stroke="#F97316"
+                      strokeWidth={1.6}
+                      strokeLinejoin="round"
+                    />
+                    <g transform={`translate(${cx} ${cy})`}>
+                      <rect
+                        x={-labelW / 2}
+                        y={-10}
+                        width={labelW}
+                        height={20}
+                        rx={10}
+                        fill="white"
+                        stroke="#F97316"
+                        strokeOpacity={0.4}
+                        strokeWidth={1}
+                        style={{ filter: "drop-shadow(0 2px 6px rgba(0,0,0,0.1))" }}
+                      />
+                      <text x={0} y={4} textAnchor="middle" fontSize="10.5" fontWeight="600" fill="#9A3412">
+                        {p.name}
+                      </text>
+                    </g>
+                  </g>
+                );
+              })}
+
+              {/* In-progress polygon */}
+              {currentPoints.length > 0 && (
+                <g pointerEvents="none">
+                  {currentPoints.length > 2 && (
+                    <polygon
+                      points={currentPoints.map(([x, y]) => `${x},${y}`).join(" ")}
+                      fill="rgba(14, 165, 233, 0.10)"
+                      stroke="none"
+                    />
+                  )}
+                  {currentPoints.length > 1 && (
+                    <polyline
+                      points={currentPoints.map(([x, y]) => `${x},${y}`).join(" ")}
+                      fill="none"
+                      stroke="#0EA5E9"
+                      strokeWidth={2}
+                      strokeLinejoin="round"
+                    />
+                  )}
+                  {currentPoints.length > 2 && (
+                    <line
+                      x1={currentPoints[currentPoints.length - 1][0]}
+                      y1={currentPoints[currentPoints.length - 1][1]}
+                      x2={currentPoints[0][0]}
+                      y2={currentPoints[0][1]}
+                      stroke="#0EA5E9"
+                      strokeWidth={1.5}
+                      strokeDasharray="4 4"
+                      strokeOpacity={0.5}
+                    />
+                  )}
+                  {currentPoints.map(([x, y], i) => (
+                    <g key={i}>
+                      <circle
+                        cx={x}
+                        cy={y}
+                        r={i === 0 ? 7 : 6}
+                        fill="white"
+                        stroke="#0EA5E9"
+                        strokeWidth={2}
+                      />
+                      <text
+                        x={x}
+                        y={y + 3}
+                        textAnchor="middle"
+                        fontSize={9}
+                        fontWeight={700}
+                        fill="#0EA5E9"
+                      >
+                        {i + 1}
+                      </text>
+                    </g>
+                  ))}
+                </g>
+              )}
+            </>
+          )}
+        </svg>
+
+        {/* Zoom controls */}
+        <div className="absolute bottom-6 left-5 z-10 flex flex-col gap-1 bg-white/85 backdrop-blur-md border border-black/[0.06] rounded-xl p-1 shadow-[0_8px_28px_-12px_rgba(15,23,42,0.18)]">
+          {[
+            { label: "+", action: () => zoom(0.78), title: "Zoom in" },
+            { label: "−", action: () => zoom(1.28), title: "Zoom out" },
+            {
+              label: "⊙",
+              action: () => setVb({ x: 0, y: 0, w: IMAGE_W, h: IMAGE_H }),
+              title: "Reset view",
+            },
+          ].map(({ label, action, title }) => (
+            <button
+              key={title}
+              className="w-9 h-9 rounded-lg bg-white text-[#0F172A] text-[15px] font-semibold flex items-center justify-center hover:bg-[#F1F5F9] transition-colors"
+              onClick={action}
+              title={title}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        {/* Trace mode toggle */}
+        <button
+          onClick={traceMode ? exitTraceMode : enterTraceMode}
+          className={`absolute bottom-6 right-5 z-10 flex items-center gap-2 px-4 py-2.5 rounded-xl text-[12px] font-semibold tracking-wide shadow-[0_8px_28px_-12px_rgba(15,23,42,0.25)] transition-all ${
+            traceMode
+              ? "bg-[#F97316] text-white hover:bg-[#EA580C]"
+              : "bg-white text-[#0F172A] hover:bg-[#F8FAFC] border border-black/[0.06]"
+          }`}
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M12 19l7-7 3 3-7 7-3-3z" />
+            <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z" />
+            <path d="M2 2l7.586 7.586" />
+            <circle cx="11" cy="11" r="2" />
+          </svg>
+          {traceMode ? "Exit Trace" : "Trace Mode"}
+        </button>
       </div>
-      <button
-        onClick={onClose}
-        style={{
-          marginLeft: "auto",
-          background: "none",
-          border: "none",
-          cursor: "pointer",
-          fontSize: 18,
-          color: "#9ca3af",
-          padding: "4px 8px",
-        }}
-      >
-        ✕
-      </button>
+
+      {/* SIDEBAR */}
+      {traceMode ? (
+        <TracePanel
+          currentPoints={currentPoints}
+          savedPolygons={savedPolygons}
+          namingPolygon={namingPolygon}
+          setNamingPolygon={setNamingPolygon}
+          undoPoint={undoPoint}
+          clearCurrent={clearCurrent}
+          closePolygon={closePolygon}
+          savePolygon={savePolygon}
+          deletePolygon={deletePolygon}
+          copyAll={copyAll}
+          copyOne={copyOne}
+          copyStatus={copyStatus}
+          exitTraceMode={exitTraceMode}
+        />
+      ) : (
+        <aside className="bg-white border-l border-black/[0.06] flex flex-col overflow-hidden h-screen">
+          <div className="px-6 pt-7 pb-5 border-b border-black/[0.06]">
+            <div className="text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#94A3B8]">
+              Site Explorer
+            </div>
+            <div className="text-[20px] font-semibold tracking-tight text-[#0F172A] mt-1">
+              Expo Directory
+            </div>
+            <div className="text-[12px] text-[#64748B] mt-1">
+              {BUILDINGS.length} interactive zones
+            </div>
+          </div>
+
+          <div className="px-6 py-5 border-b border-black/[0.06] min-h-[260px]">
+            {selected ? (
+              <div>
+                <div className="flex items-center gap-2 mb-3">
+                  <span
+                    className="text-[10px] font-semibold uppercase tracking-[0.1em] px-2.5 py-1 rounded-full"
+                    style={{
+                      background: `${KIND_META[selected.kind].color}14`,
+                      color: KIND_META[selected.kind].color,
+                    }}
+                  >
+                    {KIND_META[selected.kind].label}
+                  </span>
+                  <span className="text-[10.5px] font-mono text-[#94A3B8] tracking-wide">
+                    {selected.id}
+                  </span>
+                </div>
+                <h2 className="text-[22px] font-semibold tracking-tight text-[#0F172A] leading-tight">
+                  {selected.name}
+                </h2>
+                <p className="text-[13px] text-[#475569] leading-relaxed mt-2.5">
+                  {selected.info}
+                </p>
+                <div className="grid grid-cols-2 gap-2 mt-5">
+                  {[
+                    ["Capacity", selected.capacity],
+                    ["Area", selected.area],
+                    ["Access", selected.access],
+                    ["Zone", KIND_META[selected.kind].label],
+                  ].map(([label, val]) => (
+                    <div
+                      key={label}
+                      className="border border-black/[0.06] rounded-xl px-3 py-2.5"
+                    >
+                      <div className="text-[9.5px] font-semibold uppercase tracking-[0.1em] text-[#94A3B8]">
+                        {label}
+                      </div>
+                      <div className="text-[12.5px] font-medium text-[#0F172A] mt-0.5">
+                        {val}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-col items-center justify-center h-[220px] gap-3 text-center">
+                <div className="w-12 h-12 rounded-full bg-[#F1F5F9] flex items-center justify-center">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                    <circle cx="12" cy="10" r="3" />
+                  </svg>
+                </div>
+                <div>
+                  <div className="text-[13px] font-medium text-[#0F172A]">Select a zone</div>
+                  <div className="text-[12px] text-[#64748B] mt-0.5 max-w-[220px]">
+                    Hover the map to preview, click to view details
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="px-6 pt-5 pb-2 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#94A3B8]">
+            All Zones
+          </div>
+          <div className="flex-1 overflow-y-auto px-3 pb-6">
+            {BUILDINGS.map((b) => {
+              const meta = KIND_META[b.kind];
+              const isActive = selectedId === b.id;
+              return (
+                <button
+                  key={b.id}
+                  onClick={() => handleBuildingClick(b.id)}
+                  onPointerEnter={() => setHoveredId(b.id)}
+                  onPointerLeave={() => setHoveredId(null)}
+                  className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-colors hover:bg-[#F8FAFC]"
+                  style={isActive ? { background: `${meta.color}0D` } : {}}
+                >
+                  <span
+                    className="w-1 h-9 rounded-full shrink-0 transition-all"
+                    style={{ background: isActive ? meta.color : "transparent" }}
+                  />
+                  <div className="flex-1 min-w-0">
+                    <div className="text-[13px] font-medium text-[#0F172A] truncate">
+                      {b.name}
+                    </div>
+                    <div className="text-[11px] text-[#64748B] truncate">
+                      {meta.label} · {b.id}
+                    </div>
+                  </div>
+                  <span
+                    className="w-1.5 h-1.5 rounded-full shrink-0 opacity-70"
+                    style={{ background: meta.color }}
+                  />
+                </button>
+              );
+            })}
+          </div>
+        </aside>
+      )}
     </div>
   );
 }
 
-// ─── APP ─────────────────────────────────────────────────────────────────────
-export default function App() {
-  const [selected, setSelected] = useState(null);
-
+function TracePanel({
+  currentPoints,
+  savedPolygons,
+  namingPolygon,
+  setNamingPolygon,
+  undoPoint,
+  clearCurrent,
+  closePolygon,
+  savePolygon,
+  deletePolygon,
+  copyAll,
+  copyOne,
+  copyStatus,
+  exitTraceMode,
+}) {
   return (
-    <div
-      style={{
-        width: "100vw",
-        height: "100vh",
-        background: "#dbe4f0",
-        position: "relative",
-      }}
-    >
-      {/* Title */}
-      <div
-        style={{
-          position: "absolute",
-          top: 16,
-          left: 16,
-          zIndex: 10,
-          background: "rgba(255,255,255,0.92)",
-          backdropFilter: "blur(8px)",
-          borderRadius: 12,
-          padding: "12px 20px",
-          boxShadow: "0 4px 24px rgba(0,0,0,0.12)",
-          fontFamily: "'Segoe UI', sans-serif",
-        }}
-      >
-        <div style={{ fontSize: 18, fontWeight: 800, color: "#1e3a5f" }}>
-          معرض بغداد الدولي
+    <aside className="bg-white border-l border-black/[0.06] flex flex-col overflow-hidden h-screen">
+      <div className="px-6 pt-7 pb-5 border-b border-black/[0.06] flex items-start justify-between">
+        <div>
+          <div className="text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#F97316]">
+            Trace Mode
+          </div>
+          <div className="text-[20px] font-semibold tracking-tight text-[#0F172A] mt-1">
+            Polygon Tracer
+          </div>
+          <div className="text-[12px] text-[#64748B] mt-1">
+            Click each corner of a building to trace it
+          </div>
         </div>
-        <div style={{ fontSize: 12, color: "#64748b", marginTop: 2 }}>
-          Baghdad International Expo — Interactive 3D Map
+        <button
+          onClick={exitTraceMode}
+          className="w-8 h-8 rounded-lg flex items-center justify-center text-[#64748B] hover:bg-[#F1F5F9]"
+          title="Exit trace mode"
+        >
+          ✕
+        </button>
+      </div>
+
+      {/* Current polygon */}
+      <div className="px-6 py-5 border-b border-black/[0.06]">
+        <div className="text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#94A3B8] mb-2">
+          Current Polygon
+        </div>
+        <div className="flex items-baseline gap-2">
+          <div className="text-[28px] font-semibold tracking-tight text-[#0F172A]">
+            {currentPoints.length}
+          </div>
+          <div className="text-[12px] text-[#64748B]">
+            {currentPoints.length === 1 ? "point" : "points"}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-3 gap-1.5 mt-4">
+          <button
+            onClick={undoPoint}
+            disabled={!currentPoints.length}
+            className="px-3 py-2 rounded-lg text-[11.5px] font-medium border border-black/[0.08] text-[#475569] hover:bg-[#F8FAFC] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          >
+            Undo
+          </button>
+          <button
+            onClick={clearCurrent}
+            disabled={!currentPoints.length}
+            className="px-3 py-2 rounded-lg text-[11.5px] font-medium border border-black/[0.08] text-[#475569] hover:bg-[#F8FAFC] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          >
+            Clear
+          </button>
+          <button
+            onClick={closePolygon}
+            disabled={currentPoints.length < 3}
+            className="px-3 py-2 rounded-lg text-[11.5px] font-semibold bg-[#0F172A] text-white hover:bg-[#1E293B] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+          >
+            Close
+          </button>
         </div>
       </div>
 
-      <Legend />
+      {/* Name prompt */}
+      {namingPolygon && (
+        <div className="px-6 py-4 bg-[#FFF7ED] border-b border-[#FED7AA]">
+          <div className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#9A3412] mb-2">
+            Name this building
+          </div>
+          <input
+            value={namingPolygon.name}
+            onChange={(e) =>
+              setNamingPolygon({ ...namingPolygon, name: e.target.value })
+            }
+            onKeyDown={(e) => {
+              if (e.key === "Enter") savePolygon();
+              if (e.key === "Escape") setNamingPolygon(null);
+            }}
+            autoFocus
+            placeholder="e.g. Innovation Center"
+            className="w-full px-3 py-2 text-[13px] border border-[#FED7AA] rounded-lg bg-white focus:outline-none focus:border-[#F97316] focus:ring-2 focus:ring-[#F97316]/20"
+          />
+          <div className="flex gap-2 mt-2.5">
+            <button
+              onClick={() => setNamingPolygon(null)}
+              className="flex-1 px-3 py-2 rounded-lg text-[12px] font-medium text-[#9A3412] hover:bg-[#FED7AA]/50 transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={savePolygon}
+              disabled={!namingPolygon.name.trim()}
+              className="flex-1 px-3 py-2 rounded-lg text-[12px] font-semibold bg-[#F97316] text-white hover:bg-[#EA580C] disabled:opacity-40 transition-colors"
+            >
+              Save
+            </button>
+          </div>
+        </div>
+      )}
 
-      <Canvas
-        shadows
-        camera={{ position: [12, 18, 20], fov: 42 }}
-        style={{ background: "#dbe4f0" }}
-      >
-        <ambientLight intensity={0.9} />
-        <directionalLight
-          position={[15, 25, 15]}
-          intensity={1.6}
-          castShadow
-          shadow-mapSize={[2048, 2048]}
-          shadow-camera-far={80}
-          shadow-camera-left={-20}
-          shadow-camera-right={20}
-          shadow-camera-top={20}
-          shadow-camera-bottom={-20}
-        />
-        <directionalLight position={[-10, 10, -10]} intensity={0.4} />
-        <Environment preset="city" />
+      {/* Saved polygons */}
+      <div className="px-6 pt-5 pb-2 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#94A3B8]">
+        Saved ({savedPolygons.length})
+      </div>
+      <div className="flex-1 overflow-y-auto px-3 pb-3">
+        {savedPolygons.length === 0 ? (
+          <div className="text-[12px] text-[#94A3B8] px-3 py-4">
+            No saved polygons yet. Click corners on the map, then press Close.
+          </div>
+        ) : (
+          savedPolygons.map((p, i) => (
+            <div
+              key={i}
+              className="px-3 py-2.5 rounded-xl hover:bg-[#F8FAFC] transition-colors mb-1"
+            >
+              <div className="flex items-center gap-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#F97316] shrink-0" />
+                <strong className="flex-1 text-[12.5px] font-medium text-[#0F172A] truncate">
+                  {p.name}
+                </strong>
+                <button
+                  onClick={() => copyOne(p.points)}
+                  className="text-[10.5px] font-medium text-[#0EA5E9] hover:text-[#0284C7] px-2 py-1 rounded transition-colors"
+                  title="Copy points"
+                >
+                  Copy
+                </button>
+                <button
+                  onClick={() => deletePolygon(i)}
+                  className="text-[#94A3B8] hover:text-[#EF4444] px-1.5 py-1 rounded transition-colors text-[12px]"
+                  title="Delete"
+                >
+                  ✕
+                </button>
+              </div>
+              <code className="block mt-1 text-[10px] text-[#64748B] break-all leading-snug font-mono">
+                {p.points}
+              </code>
+            </div>
+          ))
+        )}
+      </div>
 
-        <OrbitControls
-          enableZoom
-          enablePan
-          maxPolarAngle={Math.PI / 2.1}
-          minDistance={8}
-          maxDistance={45}
-          target={[0, 0, 0]}
-        />
-
-        <ExpoScene selected={selected} onSelect={setSelected} />
-      </Canvas>
-
-      <InfoPanel selected={selected} onClose={() => setSelected(null)} />
-    </div>
+      {/* Footer */}
+      <div className="p-4 border-t border-black/[0.06]">
+        <button
+          onClick={copyAll}
+          disabled={!savedPolygons.length}
+          className="w-full px-4 py-2.5 rounded-xl text-[12.5px] font-semibold bg-[#0F172A] text-white hover:bg-[#1E293B] disabled:opacity-30 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
+        >
+          {copyStatus || `Copy All as JSON (${savedPolygons.length})`}
+        </button>
+        <div className="text-[10.5px] text-[#94A3B8] text-center mt-2 leading-relaxed">
+          Drag to pan · Scroll to zoom · Click to place point
+        </div>
+      </div>
+    </aside>
   );
 }
