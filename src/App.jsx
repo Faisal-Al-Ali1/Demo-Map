@@ -5,14 +5,31 @@ const IMAGE_H = 900;
 const TRACE_STORAGE_KEY = "expo-map-traced-polygons";
 
 const KIND_META = {
-  Parking: { color: "#B14B3F", label: "Parking" },
-  Exhibition: { color: "#3B6BB8", label: "Exhibition" },
-  Conference: { color: "#16A085", label: "Conference" },
-  Auditorium: { color: "#8E44AD", label: "Auditorium" },
-  Service: { color: "#D97706", label: "Service" },
-  Public: { color: "#475569", label: "Public" },
-  VIP: { color: "#B8860B", label: "VIP" },
+  Parking: { label: "Parking" },
+  Exhibition: { label: "Exhibition" },
+  Conference: { label: "Conference" },
+  Auditorium: { label: "Auditorium" },
+  Service: { label: "Service" },
+  Public: { label: "Public" },
+  VIP: { label: "VIP" },
 };
+
+const AVAILABILITY_META = {
+  available: {
+    color: "#16A34A",
+    glow: "#22C55E",
+    soft: "#DCFCE7",
+    label: "Available",
+  },
+  unavailable: {
+    color: "#DC2626",
+    glow: "#EF4444",
+    soft: "#FEE2E2",
+    label: "Unavailable",
+  },
+};
+
+const AVAILABILITY_OPTIONS = ["available", "unavailable"];
 
 const BUILDINGS = [
   {
@@ -20,6 +37,7 @@ const BUILDINGS = [
     name: "Baghdad Hall",
     kind: "Exhibition",
     points: "709,60 747,122 595,186 561,123 711,62",
+    available: true,
     info: "Flagship exhibition hall hosting national pavilions and headline events.",
     capacity: "2,500 visitors",
     area: "9,800 m²",
@@ -30,6 +48,7 @@ const BUILDINGS = [
     name: "القاعة الماسية",
     kind: "VIP",
     points: "528,144 597,212 553,252 480,179 527,144",
+    available: false,
     info: "Premium Diamond Hall reserved for luxury showcases, ceremonies and high-profile receptions.",
     capacity: "600 guests",
     area: "4,100 m²",
@@ -39,7 +58,8 @@ const BUILDINGS = [
     id: "H-02",
     name: "Al-Sorouh 1",
     kind: "Exhibition",
-    points: "805,231 873,282 847,313 777,259 804,231",
+    points: "807,232 872,283 850,310 782,260 806,233",
+    available: true,
     info: "Premium pavilion on the eastern edge, oriented along the boulevard.",
     capacity: "650 visitors",
     area: "3,100 m²",
@@ -50,6 +70,7 @@ const BUILDINGS = [
     name: "Aour Hall",
     kind: "Exhibition",
     points: "443,195 437,289 386,289 394,194 442,194",
+    available: true,
     info: "Mid-size hall for sectoral exhibitions and product showcases.",
     capacity: "750 visitors",
     area: "3,200 m²",
@@ -59,7 +80,8 @@ const BUILDINGS = [
     id: "H-04",
     name: "Arbil Hall",
     kind: "Exhibition",
-    points: "491,220 489,290 449,290 455,218 489,218",
+    points: "489,219 484,288 454,288 459,218 489,219",
+    available: false,
     info: "Compact hall ideal for boutique exhibitors and niche product launches.",
     capacity: "400 visitors",
     area: "1,800 m²",
@@ -70,6 +92,7 @@ const BUILDINGS = [
     name: "Ishtaar Hall",
     kind: "Exhibition",
     points: "606,233 648,272 620,294 597,288 574,266 606,234",
+    available: true,
     info: "Themed exhibition space named after the Mesopotamian goddess of love and war.",
     capacity: "550 visitors",
     area: "2,600 m²",
@@ -80,6 +103,7 @@ const BUILDINGS = [
     name: "Hamouraby Hall",
     kind: "Exhibition",
     points: "638,281 673,312 644,342 608,307 637,281",
+    available: true,
     info: "Mid-size pavilion suited for trade displays and corporate booths.",
     capacity: "500 visitors",
     area: "2,400 m²",
@@ -90,6 +114,7 @@ const BUILDINGS = [
     name: "Salah Al-Deen Hall",
     kind: "Exhibition",
     points: "430,301 425,378 376,378 383,301 429,301",
+    available: true,
     info: "Conference-style hall for sectoral expos and live demonstrations.",
     capacity: "450 visitors",
     area: "2,000 m²",
@@ -100,6 +125,7 @@ const BUILDINGS = [
     name: "Babylon Hall",
     kind: "Exhibition",
     points: "596,302 652,355 624,383 568,327 596,302",
+    available: false,
     info: "Long-span hall for industrial machinery and large-format displays.",
     capacity: "850 visitors",
     area: "3,800 m²",
@@ -109,7 +135,8 @@ const BUILDINGS = [
     id: "H-09",
     name: "Naynawah Hall",
     kind: "Exhibition",
-    points: "715,327 787,393 750,434 678,366 715,328",
+    points: "716,331 783,391 751,427 682,363 715,330",
+    available: true,
     info: "East-wing pavilion for technology, energy and industry exhibits.",
     capacity: "600 visitors",
     area: "2,800 m²",
@@ -119,7 +146,8 @@ const BUILDINGS = [
     id: "H-10",
     name: "Samarra'a Hall",
     kind: "Exhibition",
-    points: "673,379 737,440 698,481 636,419 674,379",
+    points: "670,382 732,441 704,471 644,412 670,383",
+    available: true,
     info: "Heritage-themed exhibition hall on the eastern axis.",
     capacity: "500 visitors",
     area: "2,400 m²",
@@ -130,6 +158,7 @@ const BUILDINGS = [
     name: "Al-Faiha'a Hall",
     kind: "Exhibition",
     points: "427,385 424,430 369,431 374,385 426,385",
+    available: true,
     info: "Compact exhibition floor for SMEs, startups and creative pavilions.",
     capacity: "350 visitors",
     area: "1,700 m²",
@@ -140,6 +169,7 @@ const BUILDINGS = [
     name: "Mandi Restaurant",
     kind: "Service",
     points: "422,442 421,470 389,470 392,442 422,442",
+    available: false,
     info: "Traditional Iraqi cuisine restaurant with full table service and outdoor seating.",
     capacity: "120 seats",
     area: "750 m²",
@@ -150,6 +180,7 @@ const BUILDINGS = [
     name: "Al-Sorouh 2",
     kind: "Exhibition",
     points: "503,505 501,571 422,571 427,503 502,504",
+    available: false,
     info: "Companion pavilion to Al-Sorouh 1, hosting overflow and specialty exhibits.",
     capacity: "450 visitors",
     area: "2,200 m²",
@@ -159,7 +190,8 @@ const BUILDINGS = [
     id: "H-13",
     name: "Al-Rafidain Hall",
     kind: "Exhibition",
-    points: "627,433 694,498 657,539 591,470 627,434",
+    points: "625,439 684,498 657,528 597,466 624,438",
+    available: true,
     info: "Mid-axis hall named after the Land of Two Rivers — hosts cultural and trade exhibits.",
     capacity: "550 visitors",
     area: "2,500 m²",
@@ -177,7 +209,7 @@ function getCentroid(points) {
   return [cx, cy];
 }
 
-const LEGEND = [...new Set(BUILDINGS.map((b) => b.kind))];
+const getStatus = (b) => (b.available ? "available" : "unavailable");
 
 export default function InteractiveSiteMap() {
   const [selectedId, setSelectedId] = useState(null);
@@ -208,10 +240,7 @@ export default function InteractiveSiteMap() {
   const panStart = useRef(null);
   const pointerMoved = useRef(false);
 
-  const selected = useMemo(
-    () => BUILDINGS.find((b) => b.id === selectedId),
-    [selectedId],
-  );
+  const selected = useMemo(() => BUILDINGS.find((b) => b.id === selectedId), [selectedId]);
 
   const zoom = useCallback((factor, cx, cy) => {
     setVb((prev) => {
@@ -359,21 +388,19 @@ export default function InteractiveSiteMap() {
             <button
               onClick={() => setFilter(null)}
               className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[11px] font-medium transition-colors ${
-                filter === null
-                  ? "bg-[#0F172A] text-white"
-                  : "text-[#475569] hover:bg-black/[0.04]"
+                filter === null ? "bg-[#0F172A] text-white" : "text-[#475569] hover:bg-black/[0.04]"
               }`}
             >
               <span className="w-1.5 h-1.5 rounded-full bg-current opacity-70" />
               All Zones
             </button>
-            {LEGEND.map((k) => {
-              const meta = KIND_META[k];
-              const active = filter === k;
+            {AVAILABILITY_OPTIONS.map((opt) => {
+              const meta = AVAILABILITY_META[opt];
+              const active = filter === opt;
               return (
                 <button
-                  key={k}
-                  onClick={() => setFilter(active ? null : k)}
+                  key={opt}
+                  onClick={() => setFilter(active ? null : opt)}
                   className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-[#475569] hover:bg-black/[0.04] transition-colors"
                   style={active ? { background: `${meta.color}14`, color: meta.color } : {}}
                 >
@@ -419,8 +446,9 @@ export default function InteractiveSiteMap() {
             BUILDINGS.map((b) => {
               const isActive = selectedId === b.id;
               const isHovered = hoveredId === b.id;
-              const isDimmed = filter && filter !== b.kind;
-              const meta = KIND_META[b.kind];
+              const status = getStatus(b);
+              const isDimmed = filter && filter !== status;
+              const meta = AVAILABILITY_META[status];
 
               return (
                 <g
@@ -428,20 +456,38 @@ export default function InteractiveSiteMap() {
                   opacity={isDimmed ? 0.18 : 1}
                   style={{ transition: "opacity 0.35s ease" }}
                 >
+                  {/* Outer halo — only visible on hover/select for depth */}
+                  {(isActive || isHovered) && (
+                    <polygon
+                      points={b.points}
+                      fill="none"
+                      stroke={meta.glow}
+                      strokeOpacity={isActive ? 0.45 : 0.28}
+                      strokeWidth={isActive ? 14 : 9}
+                      strokeLinejoin="round"
+                      pointerEvents="none"
+                      style={{ transition: "all 0.25s ease" }}
+                    />
+                  )}
+                  {/* Crisp inner stroke — always visible (passive state) */}
                   <polygon
                     className="zone"
                     points={b.points}
                     fill={meta.color}
-                    fillOpacity={isActive ? 0.08 : isHovered ? 0.12 : 0.001}
+                    fillOpacity={0.001}
                     stroke={meta.color}
-                    strokeOpacity={isActive ? 1 : isHovered ? 0.7 : 0}
-                    strokeWidth={isActive ? 2.2 : 1.4}
+                    strokeOpacity={isActive ? 1 : isHovered ? 1 : 0.75}
+                    strokeWidth={isActive ? 3.5 : isHovered ? 2.8 : 2}
                     strokeLinejoin="round"
                     style={{
                       cursor: "pointer",
-                      filter: isActive ? `drop-shadow(0 0 10px ${meta.color}AA)` : "none",
+                      filter: isActive
+                        ? `drop-shadow(0 0 18px ${meta.glow}CC) drop-shadow(0 0 6px ${meta.glow}AA)`
+                        : isHovered
+                          ? `drop-shadow(0 0 10px ${meta.glow}99)`
+                          : "none",
                       transition:
-                        "fill-opacity 0.25s ease, stroke-opacity 0.25s ease, stroke-width 0.25s ease, filter 0.3s ease",
+                        "stroke-opacity 0.25s ease, stroke-width 0.25s ease, filter 0.3s ease",
                     }}
                     onClick={() => handleBuildingClick(b.id)}
                     onPointerEnter={() => setHoveredId(b.id)}
@@ -456,16 +502,25 @@ export default function InteractiveSiteMap() {
             BUILDINGS.map((b) => {
               const isActive = selectedId === b.id;
               const isHovered = hoveredId === b.id;
-              const isDimmed = filter && filter !== b.kind;
+              const status = getStatus(b);
+              const isDimmed = filter && filter !== status;
               if (isDimmed || (!isActive && !isHovered)) return null;
-              const meta = KIND_META[b.kind];
+              const meta = AVAILABILITY_META[status];
               const [cx, cy] = getCentroid(b.points);
               const labelY = cy - 38;
               const labelW = b.name.length * 6.2 + 28;
 
               return (
                 <g key={`label-${b.id}`} pointerEvents="none">
-                  <line x1={cx} y1={cy - 4} x2={cx} y2={labelY + 12} stroke={meta.color} strokeWidth={1} strokeOpacity={0.45} />
+                  <line
+                    x1={cx}
+                    y1={cy - 4}
+                    x2={cx}
+                    y2={labelY + 12}
+                    stroke={meta.color}
+                    strokeWidth={1}
+                    strokeOpacity={0.45}
+                  />
                   <circle cx={cx} cy={cy} r={4} fill={meta.color} />
                   <circle cx={cx} cy={cy} r={1.8} fill="white" />
                   <g transform={`translate(${cx} ${labelY})`}>
@@ -481,7 +536,14 @@ export default function InteractiveSiteMap() {
                       strokeWidth={1}
                       style={{ filter: "drop-shadow(0 4px 10px rgba(15,23,42,0.12))" }}
                     />
-                    <text x={0} y={4} textAnchor="middle" fontSize="11" fontWeight="600" fill="#0F172A">
+                    <text
+                      x={0}
+                      y={4}
+                      textAnchor="middle"
+                      fontSize="11"
+                      fontWeight="600"
+                      fill="#0F172A"
+                    >
                       {b.name}
                     </text>
                   </g>
@@ -518,7 +580,14 @@ export default function InteractiveSiteMap() {
                         strokeWidth={1}
                         style={{ filter: "drop-shadow(0 2px 6px rgba(0,0,0,0.1))" }}
                       />
-                      <text x={0} y={4} textAnchor="middle" fontSize="10.5" fontWeight="600" fill="#9A3412">
+                      <text
+                        x={0}
+                        y={4}
+                        textAnchor="middle"
+                        fontSize="10.5"
+                        fontWeight="600"
+                        fill="#9A3412"
+                      >
                         {p.name}
                       </text>
                     </g>
@@ -616,7 +685,16 @@ export default function InteractiveSiteMap() {
               : "bg-white text-[#0F172A] hover:bg-[#F8FAFC] border border-black/[0.06]"
           }`}
         >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
             <path d="M12 19l7-7 3 3-7 7-3-3z" />
             <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z" />
             <path d="M2 2l7.586 7.586" />
@@ -659,52 +737,74 @@ export default function InteractiveSiteMap() {
 
           <div className="px-6 py-5 border-b border-black/[0.06] min-h-[260px]">
             {selected ? (
-              <div>
-                <div className="flex items-center gap-2 mb-3">
-                  <span
-                    className="text-[10px] font-semibold uppercase tracking-[0.1em] px-2.5 py-1 rounded-full"
-                    style={{
-                      background: `${KIND_META[selected.kind].color}14`,
-                      color: KIND_META[selected.kind].color,
-                    }}
-                  >
-                    {KIND_META[selected.kind].label}
-                  </span>
-                  <span className="text-[10.5px] font-mono text-[#94A3B8] tracking-wide">
-                    {selected.id}
-                  </span>
-                </div>
-                <h2 className="text-[22px] font-semibold tracking-tight text-[#0F172A] leading-tight">
-                  {selected.name}
-                </h2>
-                <p className="text-[13px] text-[#475569] leading-relaxed mt-2.5">
-                  {selected.info}
-                </p>
-                <div className="grid grid-cols-2 gap-2 mt-5">
-                  {[
-                    ["Capacity", selected.capacity],
-                    ["Area", selected.area],
-                    ["Access", selected.access],
-                    ["Zone", KIND_META[selected.kind].label],
-                  ].map(([label, val]) => (
-                    <div
-                      key={label}
-                      className="border border-black/[0.06] rounded-xl px-3 py-2.5"
-                    >
-                      <div className="text-[9.5px] font-semibold uppercase tracking-[0.1em] text-[#94A3B8]">
-                        {label}
-                      </div>
-                      <div className="text-[12.5px] font-medium text-[#0F172A] mt-0.5">
-                        {val}
-                      </div>
+              (() => {
+                const status = getStatus(selected);
+                const statusMeta = AVAILABILITY_META[status];
+                return (
+                  <div>
+                    <div className="flex items-center gap-2 mb-3">
+                      <span
+                        className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.1em] px-2.5 py-1 rounded-full"
+                        style={{
+                          background: statusMeta.soft,
+                          color: statusMeta.color,
+                        }}
+                      >
+                        <span
+                          className="w-1.5 h-1.5 rounded-full"
+                          style={{ background: statusMeta.color }}
+                        />
+                        {statusMeta.label}
+                      </span>
+                      <span className="text-[10.5px] uppercase tracking-[0.1em] text-[#94A3B8] font-semibold">
+                        {KIND_META[selected.kind].label}
+                      </span>
+                      <span className="text-[10.5px] font-mono text-[#94A3B8] tracking-wide ml-auto">
+                        {selected.id}
+                      </span>
                     </div>
-                  ))}
-                </div>
-              </div>
+                    <h2 className="text-[22px] font-semibold tracking-tight text-[#0F172A] leading-tight">
+                      {selected.name}
+                    </h2>
+                    <p className="text-[13px] text-[#475569] leading-relaxed mt-2.5">
+                      {selected.info}
+                    </p>
+                    <div className="grid grid-cols-2 gap-2 mt-5">
+                      {[
+                        ["Capacity", selected.capacity],
+                        ["Area", selected.area],
+                        ["Access", selected.access],
+                        ["Zone", KIND_META[selected.kind].label],
+                      ].map(([label, val]) => (
+                        <div
+                          key={label}
+                          className="border border-black/[0.06] rounded-xl px-3 py-2.5"
+                        >
+                          <div className="text-[9.5px] font-semibold uppercase tracking-[0.1em] text-[#94A3B8]">
+                            {label}
+                          </div>
+                          <div className="text-[12.5px] font-medium text-[#0F172A] mt-0.5">
+                            {val}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })()
             ) : (
               <div className="flex flex-col items-center justify-center h-[220px] gap-3 text-center">
                 <div className="w-12 h-12 rounded-full bg-[#F1F5F9] flex items-center justify-center">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#94A3B8"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
                     <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
                     <circle cx="12" cy="10" r="3" />
                   </svg>
@@ -724,7 +824,9 @@ export default function InteractiveSiteMap() {
           </div>
           <div className="flex-1 overflow-y-auto px-3 pb-6">
             {BUILDINGS.map((b) => {
-              const meta = KIND_META[b.kind];
+              const status = getStatus(b);
+              const meta = AVAILABILITY_META[status];
+              const kindLabel = KIND_META[b.kind].label;
               const isActive = selectedId === b.id;
               return (
                 <button
@@ -740,16 +842,15 @@ export default function InteractiveSiteMap() {
                     style={{ background: isActive ? meta.color : "transparent" }}
                   />
                   <div className="flex-1 min-w-0">
-                    <div className="text-[13px] font-medium text-[#0F172A] truncate">
-                      {b.name}
-                    </div>
+                    <div className="text-[13px] font-medium text-[#0F172A] truncate">{b.name}</div>
                     <div className="text-[11px] text-[#64748B] truncate">
-                      {meta.label} · {b.id}
+                      {kindLabel} · {b.id}
                     </div>
                   </div>
                   <span
-                    className="w-1.5 h-1.5 rounded-full shrink-0 opacity-70"
+                    className="w-1.5 h-1.5 rounded-full shrink-0 opacity-80"
                     style={{ background: meta.color }}
+                    title={meta.label}
                   />
                 </button>
               );
@@ -846,9 +947,7 @@ function TracePanel({
           </div>
           <input
             value={namingPolygon.name}
-            onChange={(e) =>
-              setNamingPolygon({ ...namingPolygon, name: e.target.value })
-            }
+            onChange={(e) => setNamingPolygon({ ...namingPolygon, name: e.target.value })}
             onKeyDown={(e) => {
               if (e.key === "Enter") savePolygon();
               if (e.key === "Escape") setNamingPolygon(null);
