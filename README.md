@@ -3,6 +3,7 @@
 This project is an interactive 3D map prototype built with React and Three.js tools.
 
 The goal is to recreate a venue-style map (Baghdad International Expo) in 3D, where users can:
+
 - Explore the site from different camera angles.
 - Identify halls/buildings by Arabic labels.
 - Click buildings to view quick information.
@@ -23,17 +24,17 @@ The goal is to recreate a venue-style map (Baghdad International Expo) in 3D, wh
 - Hover and selection feedback for buildings.
 - Details panel for the selected building.
 - Extra environment elements:
-	- Roads
-	- Boundary walls
-	- Green zones
-	- Restaurant
-	- Fountains
-	- Parking lots
-	- Main entrance gates
+  - Roads
+  - Boundary walls
+  - Green zones
+  - Restaurant
+  - Fountains
+  - Parking lots
+  - Main entrance gates
 - Orbit controls:
-	- Drag to rotate
-	- Scroll to zoom
-	- Pan enabled
+  - Drag to rotate
+  - Scroll to zoom
+  - Pan enabled
 
 ## Project Structure
 
@@ -78,6 +79,7 @@ npm run preview
 This repository is currently an experiment/prototype focused on map modeling and interaction.
 
 Near-term goals:
+
 - Improve spatial accuracy to match the real 2D reference map.
 - Add search/filter by hall name or category.
 - Add routing/navigation between key locations.

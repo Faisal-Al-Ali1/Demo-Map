@@ -1,3 +1,4 @@
+@import url("https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&display=swap");
 @import "tailwindcss";
 
 html,
@@ -5,5 +6,33 @@ body,
 #root {
   margin: 0;
   padding: 0;
-  height: 100%;
+}
+
+/* Lenis drives smooth scrolling — native smooth-scroll must stay off so the
+   two don't fight (spec §5). */
+html {
+  scroll-behavior: auto;
+}
+
+/* Hero image fallback (no video / reduced motion uses the static image). */
+@keyframes kenburns {
+  from {
+    transform: scale(1.05);
+  }
+  to {
+    transform: scale(1.18);
+  }
+}
+
+/* Accessibility: collapse all motion when the user asks for reduced motion
+   (spec §3.2 — hard requirement). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
 }
