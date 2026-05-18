@@ -240,10 +240,7 @@ export default function MapPage() {
   const panStart = useRef(null);
   const pointerMoved = useRef(false);
 
-  const selected = useMemo(
-    () => BUILDINGS.find((b) => b.id === selectedId),
-    [selectedId],
-  );
+  const selected = useMemo(() => BUILDINGS.find((b) => b.id === selectedId), [selectedId]);
 
   const zoom = useCallback((factor, cx, cy) => {
     setVb((prev) => {
@@ -308,8 +305,16 @@ export default function MapPage() {
 
   const handleBuildingClick = (id) => setSelectedId((prev) => (prev === id ? null : id));
 
-  const enterTraceMode = () => { setTraceMode(true); setSelectedId(null); setHoveredId(null); };
-  const exitTraceMode = () => { setTraceMode(false); setCurrentPoints([]); setNamingPolygon(null); };
+  const enterTraceMode = () => {
+    setTraceMode(true);
+    setSelectedId(null);
+    setHoveredId(null);
+  };
+  const exitTraceMode = () => {
+    setTraceMode(false);
+    setCurrentPoints([]);
+    setNamingPolygon(null);
+  };
   const undoPoint = () => setCurrentPoints((p) => p.slice(0, -1));
   const clearCurrent = () => setCurrentPoints([]);
   const closePolygon = () => {
@@ -319,7 +324,10 @@ export default function MapPage() {
   };
   const savePolygon = () => {
     if (!namingPolygon?.name.trim()) return;
-    setSavedPolygons((prev) => [...prev, { name: namingPolygon.name.trim(), points: namingPolygon.points }]);
+    setSavedPolygons((prev) => [
+      ...prev,
+      { name: namingPolygon.name.trim(), points: namingPolygon.points },
+    ]);
     setNamingPolygon(null);
     setCurrentPoints([]);
   };
@@ -327,14 +335,20 @@ export default function MapPage() {
   const copyAll = async () => {
     try {
       await navigator.clipboard.writeText(JSON.stringify(savedPolygons, null, 2));
-      setCopyStatus("Copied!"); setTimeout(() => setCopyStatus(""), 1500);
-    } catch { setCopyStatus("Copy failed"); }
+      setCopyStatus("Copied!");
+      setTimeout(() => setCopyStatus(""), 1500);
+    } catch {
+      setCopyStatus("Copy failed");
+    }
   };
   const copyOne = async (points) => {
     try {
       await navigator.clipboard.writeText(points);
-      setCopyStatus("Copied!"); setTimeout(() => setCopyStatus(""), 1500);
-    } catch { setCopyStatus("Copy failed"); }
+      setCopyStatus("Copied!");
+      setTimeout(() => setCopyStatus(""), 1500);
+    } catch {
+      setCopyStatus("Copy failed");
+    }
   };
 
   return (
@@ -407,7 +421,15 @@ export default function MapPage() {
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
         >
-          <image href="/site-map.jpeg" x="0" y="0" width={IMAGE_W} height={IMAGE_H} preserveAspectRatio="none" style={{ pointerEvents: "none" }} />
+          <image
+            href="/site-map.jpeg"
+            x="0"
+            y="0"
+            width={IMAGE_W}
+            height={IMAGE_H}
+            preserveAspectRatio="none"
+            style={{ pointerEvents: "none" }}
+          />
 
           {!traceMode &&
             BUILDINGS.map((b) => {
@@ -417,7 +439,11 @@ export default function MapPage() {
               const isDimmed = filter && filter !== status;
               const meta = AVAILABILITY_META[status];
               return (
-                <g key={b.id} opacity={isDimmed ? 0.18 : 1} style={{ transition: "opacity 0.35s ease" }}>
+                <g
+                  key={b.id}
+                  opacity={isDimmed ? 0.18 : 1}
+                  style={{ transition: "opacity 0.35s ease" }}
+                >
                   {(isActive || isHovered) && (
                     <polygon
                       points={b.points}
@@ -446,7 +472,8 @@ export default function MapPage() {
                         : isHovered
                           ? `drop-shadow(0 0 10px ${meta.glow}99)`
                           : "none",
-                      transition: "stroke-opacity 0.25s ease, stroke-width 0.25s ease, filter 0.3s ease",
+                      transition:
+                        "stroke-opacity 0.25s ease, stroke-width 0.25s ease, filter 0.3s ease",
                     }}
                     onClick={() => handleBuildingClick(b.id)}
                     onPointerEnter={() => setHoveredId(b.id)}
@@ -469,12 +496,40 @@ export default function MapPage() {
               const labelW = b.name.length * 6.2 + 28;
               return (
                 <g key={`label-${b.id}`} pointerEvents="none">
-                  <line x1={cx} y1={cy - 4} x2={cx} y2={labelY + 12} stroke={meta.color} strokeWidth={1} strokeOpacity={0.45} />
+                  <line
+                    x1={cx}
+                    y1={cy - 4}
+                    x2={cx}
+                    y2={labelY + 12}
+                    stroke={meta.color}
+                    strokeWidth={1}
+                    strokeOpacity={0.45}
+                  />
                   <circle cx={cx} cy={cy} r={4} fill={meta.color} />
                   <circle cx={cx} cy={cy} r={1.8} fill="white" />
                   <g transform={`translate(${cx} ${labelY})`}>
-                    <rect x={-labelW / 2} y={-11} width={labelW} height={22} rx={11} fill="white" stroke={meta.color} strokeOpacity={0.22} strokeWidth={1} style={{ filter: "drop-shadow(0 4px 10px rgba(15,23,42,0.12))" }} />
-                    <text x={0} y={4} textAnchor="middle" fontSize="11" fontWeight="600" fill="#0F172A">{b.name}</text>
+                    <rect
+                      x={-labelW / 2}
+                      y={-11}
+                      width={labelW}
+                      height={22}
+                      rx={11}
+                      fill="white"
+                      stroke={meta.color}
+                      strokeOpacity={0.22}
+                      strokeWidth={1}
+                      style={{ filter: "drop-shadow(0 4px 10px rgba(15,23,42,0.12))" }}
+                    />
+                    <text
+                      x={0}
+                      y={4}
+                      textAnchor="middle"
+                      fontSize="11"
+                      fontWeight="600"
+                      fill="#0F172A"
+                    >
+                      {b.name}
+                    </text>
                   </g>
                 </g>
               );
@@ -487,23 +542,90 @@ export default function MapPage() {
                 const labelW = p.name.length * 6.2 + 24;
                 return (
                   <g key={`saved-${i}`} pointerEvents="none">
-                    <polygon points={p.points} fill="rgba(249,115,22,0.16)" stroke="#F97316" strokeWidth={1.6} strokeLinejoin="round" />
+                    <polygon
+                      points={p.points}
+                      fill="rgba(249,115,22,0.16)"
+                      stroke="#F97316"
+                      strokeWidth={1.6}
+                      strokeLinejoin="round"
+                    />
                     <g transform={`translate(${cx} ${cy})`}>
-                      <rect x={-labelW / 2} y={-10} width={labelW} height={20} rx={10} fill="white" stroke="#F97316" strokeOpacity={0.4} strokeWidth={1} style={{ filter: "drop-shadow(0 2px 6px rgba(0,0,0,0.1))" }} />
-                      <text x={0} y={4} textAnchor="middle" fontSize="10.5" fontWeight="600" fill="#9A3412">{p.name}</text>
+                      <rect
+                        x={-labelW / 2}
+                        y={-10}
+                        width={labelW}
+                        height={20}
+                        rx={10}
+                        fill="white"
+                        stroke="#F97316"
+                        strokeOpacity={0.4}
+                        strokeWidth={1}
+                        style={{ filter: "drop-shadow(0 2px 6px rgba(0,0,0,0.1))" }}
+                      />
+                      <text
+                        x={0}
+                        y={4}
+                        textAnchor="middle"
+                        fontSize="10.5"
+                        fontWeight="600"
+                        fill="#9A3412"
+                      >
+                        {p.name}
+                      </text>
                     </g>
                   </g>
                 );
               })}
               {currentPoints.length > 0 && (
                 <g pointerEvents="none">
-                  {currentPoints.length > 2 && <polygon points={currentPoints.map(([x, y]) => `${x},${y}`).join(" ")} fill="rgba(14,165,233,0.10)" stroke="none" />}
-                  {currentPoints.length > 1 && <polyline points={currentPoints.map(([x, y]) => `${x},${y}`).join(" ")} fill="none" stroke="#0EA5E9" strokeWidth={2} strokeLinejoin="round" />}
-                  {currentPoints.length > 2 && <line x1={currentPoints[currentPoints.length - 1][0]} y1={currentPoints[currentPoints.length - 1][1]} x2={currentPoints[0][0]} y2={currentPoints[0][1]} stroke="#0EA5E9" strokeWidth={1.5} strokeDasharray="4 4" strokeOpacity={0.5} />}
+                  {currentPoints.length > 2 && (
+                    <polygon
+                      points={currentPoints.map(([x, y]) => `${x},${y}`).join(" ")}
+                      fill="rgba(14,165,233,0.10)"
+                      stroke="none"
+                    />
+                  )}
+                  {currentPoints.length > 1 && (
+                    <polyline
+                      points={currentPoints.map(([x, y]) => `${x},${y}`).join(" ")}
+                      fill="none"
+                      stroke="#0EA5E9"
+                      strokeWidth={2}
+                      strokeLinejoin="round"
+                    />
+                  )}
+                  {currentPoints.length > 2 && (
+                    <line
+                      x1={currentPoints[currentPoints.length - 1][0]}
+                      y1={currentPoints[currentPoints.length - 1][1]}
+                      x2={currentPoints[0][0]}
+                      y2={currentPoints[0][1]}
+                      stroke="#0EA5E9"
+                      strokeWidth={1.5}
+                      strokeDasharray="4 4"
+                      strokeOpacity={0.5}
+                    />
+                  )}
                   {currentPoints.map(([x, y], i) => (
                     <g key={i}>
-                      <circle cx={x} cy={y} r={i === 0 ? 7 : 6} fill="white" stroke="#0EA5E9" strokeWidth={2} />
-                      <text x={x} y={y + 3} textAnchor="middle" fontSize={9} fontWeight={700} fill="#0EA5E9">{i + 1}</text>
+                      <circle
+                        cx={x}
+                        cy={y}
+                        r={i === 0 ? 7 : 6}
+                        fill="white"
+                        stroke="#0EA5E9"
+                        strokeWidth={2}
+                      />
+                      <text
+                        x={x}
+                        y={y + 3}
+                        textAnchor="middle"
+                        fontSize={9}
+                        fontWeight={700}
+                        fill="#0EA5E9"
+                      >
+                        {i + 1}
+                      </text>
                     </g>
                   ))}
                 </g>
@@ -517,9 +639,18 @@ export default function MapPage() {
           {[
             { label: "+", action: () => zoom(0.78), title: "Zoom in" },
             { label: "−", action: () => zoom(1.28), title: "Zoom out" },
-            { label: "⊙", action: () => setVb({ x: 0, y: 0, w: IMAGE_W, h: IMAGE_H }), title: "Reset view" },
+            {
+              label: "⊙",
+              action: () => setVb({ x: 0, y: 0, w: IMAGE_W, h: IMAGE_H }),
+              title: "Reset view",
+            },
           ].map(({ label, action, title }) => (
-            <button key={title} className="w-9 h-9 rounded-lg bg-white text-[#0F172A] text-[15px] font-semibold flex items-center justify-center hover:bg-[#F1F5F9] transition-colors" onClick={action} title={title}>
+            <button
+              key={title}
+              className="w-9 h-9 rounded-lg bg-white text-[#0F172A] text-[15px] font-semibold flex items-center justify-center hover:bg-[#F1F5F9] transition-colors"
+              onClick={action}
+              title={title}
+            >
               {label}
             </button>
           ))}
@@ -529,8 +660,20 @@ export default function MapPage() {
           onClick={traceMode ? exitTraceMode : enterTraceMode}
           className={`absolute bottom-6 right-5 z-10 flex items-center gap-2 px-4 py-2.5 rounded-xl text-[12px] font-semibold tracking-wide shadow-[0_8px_28px_-12px_rgba(15,23,42,0.25)] transition-all ${traceMode ? "bg-[#F97316] text-white hover:bg-[#EA580C]" : "bg-white text-[#0F172A] hover:bg-[#F8FAFC] border border-black/[0.06]"}`}
         >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M12 19l7-7 3 3-7 7-3-3z" /><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z" /><path d="M2 2l7.586 7.586" /><circle cx="11" cy="11" r="2" />
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M12 19l7-7 3 3-7 7-3-3z" />
+            <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z" />
+            <path d="M2 2l7.586 7.586" />
+            <circle cx="11" cy="11" r="2" />
           </svg>
           {traceMode ? "Exit Trace" : "Trace Mode"}
         </button>
@@ -555,9 +698,15 @@ export default function MapPage() {
       ) : (
         <aside className="bg-white border-l border-black/[0.06] flex flex-col overflow-hidden h-screen">
           <div className="px-6 pt-7 pb-5 border-b border-black/[0.06]">
-            <div className="text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#94A3B8]">Site Explorer</div>
-            <div className="text-[20px] font-semibold tracking-tight text-[#0F172A] mt-1">Expo Directory</div>
-            <div className="text-[12px] text-[#64748B] mt-1">{BUILDINGS.length} interactive zones</div>
+            <div className="text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#94A3B8]">
+              Site Explorer
+            </div>
+            <div className="text-[20px] font-semibold tracking-tight text-[#0F172A] mt-1">
+              Expo Directory
+            </div>
+            <div className="text-[12px] text-[#64748B] mt-1">
+              {BUILDINGS.length} interactive zones
+            </div>
           </div>
 
           <div className="px-6 py-5 border-b border-black/[0.06] min-h-[260px]">
@@ -568,20 +717,46 @@ export default function MapPage() {
                 return (
                   <div>
                     <div className="flex items-center gap-2 mb-3">
-                      <span className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.1em] px-2.5 py-1 rounded-full" style={{ background: statusMeta.soft, color: statusMeta.color }}>
-                        <span className="w-1.5 h-1.5 rounded-full" style={{ background: statusMeta.color }} />
+                      <span
+                        className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.1em] px-2.5 py-1 rounded-full"
+                        style={{ background: statusMeta.soft, color: statusMeta.color }}
+                      >
+                        <span
+                          className="w-1.5 h-1.5 rounded-full"
+                          style={{ background: statusMeta.color }}
+                        />
                         {statusMeta.label}
                       </span>
-                      <span className="text-[10.5px] uppercase tracking-[0.1em] text-[#94A3B8] font-semibold">{KIND_META[selected.kind].label}</span>
-                      <span className="text-[10.5px] font-mono text-[#94A3B8] tracking-wide ml-auto">{selected.id}</span>
+                      <span className="text-[10.5px] uppercase tracking-[0.1em] text-[#94A3B8] font-semibold">
+                        {KIND_META[selected.kind].label}
+                      </span>
+                      <span className="text-[10.5px] font-mono text-[#94A3B8] tracking-wide ml-auto">
+                        {selected.id}
+                      </span>
                     </div>
-                    <h2 className="text-[22px] font-semibold tracking-tight text-[#0F172A] leading-tight">{selected.name}</h2>
-                    <p className="text-[13px] text-[#475569] leading-relaxed mt-2.5">{selected.info}</p>
+                    <h2 className="text-[22px] font-semibold tracking-tight text-[#0F172A] leading-tight">
+                      {selected.name}
+                    </h2>
+                    <p className="text-[13px] text-[#475569] leading-relaxed mt-2.5">
+                      {selected.info}
+                    </p>
                     <div className="grid grid-cols-2 gap-2 mt-5">
-                      {[["Capacity", selected.capacity], ["Area", selected.area], ["Access", selected.access], ["Zone", KIND_META[selected.kind].label]].map(([label, val]) => (
-                        <div key={label} className="border border-black/[0.06] rounded-xl px-3 py-2.5">
-                          <div className="text-[9.5px] font-semibold uppercase tracking-[0.1em] text-[#94A3B8]">{label}</div>
-                          <div className="text-[12.5px] font-medium text-[#0F172A] mt-0.5">{val}</div>
+                      {[
+                        ["Capacity", selected.capacity],
+                        ["Area", selected.area],
+                        ["Access", selected.access],
+                        ["Zone", KIND_META[selected.kind].label],
+                      ].map(([label, val]) => (
+                        <div
+                          key={label}
+                          className="border border-black/[0.06] rounded-xl px-3 py-2.5"
+                        >
+                          <div className="text-[9.5px] font-semibold uppercase tracking-[0.1em] text-[#94A3B8]">
+                            {label}
+                          </div>
+                          <div className="text-[12.5px] font-medium text-[#0F172A] mt-0.5">
+                            {val}
+                          </div>
                         </div>
                       ))}
                     </div>
@@ -591,19 +766,33 @@ export default function MapPage() {
             ) : (
               <div className="flex flex-col items-center justify-center h-[220px] gap-3 text-center">
                 <div className="w-12 h-12 rounded-full bg-[#F1F5F9] flex items-center justify-center">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" /><circle cx="12" cy="10" r="3" />
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#94A3B8"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                    <circle cx="12" cy="10" r="3" />
                   </svg>
                 </div>
                 <div>
                   <div className="text-[13px] font-medium text-[#0F172A]">Select a zone</div>
-                  <div className="text-[12px] text-[#64748B] mt-0.5 max-w-[220px]">Hover the map to preview, click to view details</div>
+                  <div className="text-[12px] text-[#64748B] mt-0.5 max-w-[220px]">
+                    Hover the map to preview, click to view details
+                  </div>
                 </div>
               </div>
             )}
           </div>
 
-          <div className="px-6 pt-5 pb-2 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#94A3B8]">All Zones</div>
+          <div className="px-6 pt-5 pb-2 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#94A3B8]">
+            All Zones
+          </div>
           <div className="flex-1 overflow-y-auto px-3 pb-6">
             {BUILDINGS.map((b) => {
               const status = getStatus(b);
@@ -619,12 +808,21 @@ export default function MapPage() {
                   className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-colors hover:bg-[#F8FAFC]"
                   style={isActive ? { background: `${meta.color}0D` } : {}}
                 >
-                  <span className="w-1 h-9 rounded-full shrink-0 transition-all" style={{ background: isActive ? meta.color : "transparent" }} />
+                  <span
+                    className="w-1 h-9 rounded-full shrink-0 transition-all"
+                    style={{ background: isActive ? meta.color : "transparent" }}
+                  />
                   <div className="flex-1 min-w-0">
                     <div className="text-[13px] font-medium text-[#0F172A] truncate">{b.name}</div>
-                    <div className="text-[11px] text-[#64748B] truncate">{kindLabel} · {b.id}</div>
+                    <div className="text-[11px] text-[#64748B] truncate">
+                      {kindLabel} · {b.id}
+                    </div>
                   </div>
-                  <span className="w-1.5 h-1.5 rounded-full shrink-0 opacity-80" style={{ background: meta.color }} title={meta.label} />
+                  <span
+                    className="w-1.5 h-1.5 rounded-full shrink-0 opacity-80"
+                    style={{ background: meta.color }}
+                    title={meta.label}
+                  />
                 </button>
               );
             })}
@@ -635,62 +833,159 @@ export default function MapPage() {
   );
 }
 
-function TracePanel({ currentPoints, savedPolygons, namingPolygon, setNamingPolygon, undoPoint, clearCurrent, closePolygon, savePolygon, deletePolygon, copyAll, copyOne, copyStatus, exitTraceMode }) {
+function TracePanel({
+  currentPoints,
+  savedPolygons,
+  namingPolygon,
+  setNamingPolygon,
+  undoPoint,
+  clearCurrent,
+  closePolygon,
+  savePolygon,
+  deletePolygon,
+  copyAll,
+  copyOne,
+  copyStatus,
+  exitTraceMode,
+}) {
   return (
     <aside className="bg-white border-l border-black/[0.06] flex flex-col overflow-hidden h-screen">
       <div className="px-6 pt-7 pb-5 border-b border-black/[0.06] flex items-start justify-between">
         <div>
-          <div className="text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#F97316]">Trace Mode</div>
-          <div className="text-[20px] font-semibold tracking-tight text-[#0F172A] mt-1">Polygon Tracer</div>
-          <div className="text-[12px] text-[#64748B] mt-1">Click each corner of a building to trace it</div>
+          <div className="text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#F97316]">
+            Trace Mode
+          </div>
+          <div className="text-[20px] font-semibold tracking-tight text-[#0F172A] mt-1">
+            Polygon Tracer
+          </div>
+          <div className="text-[12px] text-[#64748B] mt-1">
+            Click each corner of a building to trace it
+          </div>
         </div>
-        <button onClick={exitTraceMode} className="w-8 h-8 rounded-lg flex items-center justify-center text-[#64748B] hover:bg-[#F1F5F9]">✕</button>
+        <button
+          onClick={exitTraceMode}
+          className="w-8 h-8 rounded-lg flex items-center justify-center text-[#64748B] hover:bg-[#F1F5F9]"
+        >
+          ✕
+        </button>
       </div>
       <div className="px-6 py-5 border-b border-black/[0.06]">
-        <div className="text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#94A3B8] mb-2">Current Polygon</div>
+        <div className="text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#94A3B8] mb-2">
+          Current Polygon
+        </div>
         <div className="flex items-baseline gap-2">
-          <div className="text-[28px] font-semibold tracking-tight text-[#0F172A]">{currentPoints.length}</div>
-          <div className="text-[12px] text-[#64748B]">{currentPoints.length === 1 ? "point" : "points"}</div>
+          <div className="text-[28px] font-semibold tracking-tight text-[#0F172A]">
+            {currentPoints.length}
+          </div>
+          <div className="text-[12px] text-[#64748B]">
+            {currentPoints.length === 1 ? "point" : "points"}
+          </div>
         </div>
         <div className="grid grid-cols-3 gap-1.5 mt-4">
-          <button onClick={undoPoint} disabled={!currentPoints.length} className="px-3 py-2 rounded-lg text-[11.5px] font-medium border border-black/[0.08] text-[#475569] hover:bg-[#F8FAFC] disabled:opacity-40 disabled:cursor-not-allowed transition-colors">Undo</button>
-          <button onClick={clearCurrent} disabled={!currentPoints.length} className="px-3 py-2 rounded-lg text-[11.5px] font-medium border border-black/[0.08] text-[#475569] hover:bg-[#F8FAFC] disabled:opacity-40 disabled:cursor-not-allowed transition-colors">Clear</button>
-          <button onClick={closePolygon} disabled={currentPoints.length < 3} className="px-3 py-2 rounded-lg text-[11.5px] font-semibold bg-[#0F172A] text-white hover:bg-[#1E293B] disabled:opacity-30 disabled:cursor-not-allowed transition-colors">Close</button>
+          <button
+            onClick={undoPoint}
+            disabled={!currentPoints.length}
+            className="px-3 py-2 rounded-lg text-[11.5px] font-medium border border-black/[0.08] text-[#475569] hover:bg-[#F8FAFC] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          >
+            Undo
+          </button>
+          <button
+            onClick={clearCurrent}
+            disabled={!currentPoints.length}
+            className="px-3 py-2 rounded-lg text-[11.5px] font-medium border border-black/[0.08] text-[#475569] hover:bg-[#F8FAFC] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          >
+            Clear
+          </button>
+          <button
+            onClick={closePolygon}
+            disabled={currentPoints.length < 3}
+            className="px-3 py-2 rounded-lg text-[11.5px] font-semibold bg-[#0F172A] text-white hover:bg-[#1E293B] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+          >
+            Close
+          </button>
         </div>
       </div>
       {namingPolygon && (
         <div className="px-6 py-4 bg-[#FFF7ED] border-b border-[#FED7AA]">
-          <div className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#9A3412] mb-2">Name this building</div>
-          <input value={namingPolygon.name} onChange={(e) => setNamingPolygon({ ...namingPolygon, name: e.target.value })} onKeyDown={(e) => { if (e.key === "Enter") savePolygon(); if (e.key === "Escape") setNamingPolygon(null); }} autoFocus placeholder="e.g. Innovation Center" className="w-full px-3 py-2 text-[13px] border border-[#FED7AA] rounded-lg bg-white focus:outline-none focus:border-[#F97316] focus:ring-2 focus:ring-[#F97316]/20" />
+          <div className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#9A3412] mb-2">
+            Name this building
+          </div>
+          <input
+            value={namingPolygon.name}
+            onChange={(e) => setNamingPolygon({ ...namingPolygon, name: e.target.value })}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") savePolygon();
+              if (e.key === "Escape") setNamingPolygon(null);
+            }}
+            autoFocus
+            placeholder="e.g. Innovation Center"
+            className="w-full px-3 py-2 text-[13px] border border-[#FED7AA] rounded-lg bg-white focus:outline-none focus:border-[#F97316] focus:ring-2 focus:ring-[#F97316]/20"
+          />
           <div className="flex gap-2 mt-2.5">
-            <button onClick={() => setNamingPolygon(null)} className="flex-1 px-3 py-2 rounded-lg text-[12px] font-medium text-[#9A3412] hover:bg-[#FED7AA]/50 transition-colors">Cancel</button>
-            <button onClick={savePolygon} disabled={!namingPolygon.name.trim()} className="flex-1 px-3 py-2 rounded-lg text-[12px] font-semibold bg-[#F97316] text-white hover:bg-[#EA580C] disabled:opacity-40 transition-colors">Save</button>
+            <button
+              onClick={() => setNamingPolygon(null)}
+              className="flex-1 px-3 py-2 rounded-lg text-[12px] font-medium text-[#9A3412] hover:bg-[#FED7AA]/50 transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={savePolygon}
+              disabled={!namingPolygon.name.trim()}
+              className="flex-1 px-3 py-2 rounded-lg text-[12px] font-semibold bg-[#F97316] text-white hover:bg-[#EA580C] disabled:opacity-40 transition-colors"
+            >
+              Save
+            </button>
           </div>
         </div>
       )}
-      <div className="px-6 pt-5 pb-2 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#94A3B8]">Saved ({savedPolygons.length})</div>
+      <div className="px-6 pt-5 pb-2 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#94A3B8]">
+        Saved ({savedPolygons.length})
+      </div>
       <div className="flex-1 overflow-y-auto px-3 pb-3">
         {savedPolygons.length === 0 ? (
           <div className="text-[12px] text-[#94A3B8] px-3 py-4">No saved polygons yet.</div>
         ) : (
           savedPolygons.map((p, i) => (
-            <div key={i} className="px-3 py-2.5 rounded-xl hover:bg-[#F8FAFC] transition-colors mb-1">
+            <div
+              key={i}
+              className="px-3 py-2.5 rounded-xl hover:bg-[#F8FAFC] transition-colors mb-1"
+            >
               <div className="flex items-center gap-2">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#F97316] shrink-0" />
-                <strong className="flex-1 text-[12.5px] font-medium text-[#0F172A] truncate">{p.name}</strong>
-                <button onClick={() => copyOne(p.points)} className="text-[10.5px] font-medium text-[#0EA5E9] hover:text-[#0284C7] px-2 py-1 rounded transition-colors">Copy</button>
-                <button onClick={() => deletePolygon(i)} className="text-[#94A3B8] hover:text-[#EF4444] px-1.5 py-1 rounded transition-colors text-[12px]">✕</button>
+                <strong className="flex-1 text-[12.5px] font-medium text-[#0F172A] truncate">
+                  {p.name}
+                </strong>
+                <button
+                  onClick={() => copyOne(p.points)}
+                  className="text-[10.5px] font-medium text-[#0EA5E9] hover:text-[#0284C7] px-2 py-1 rounded transition-colors"
+                >
+                  Copy
+                </button>
+                <button
+                  onClick={() => deletePolygon(i)}
+                  className="text-[#94A3B8] hover:text-[#EF4444] px-1.5 py-1 rounded transition-colors text-[12px]"
+                >
+                  ✕
+                </button>
               </div>
-              <code className="block mt-1 text-[10px] text-[#64748B] break-all leading-snug font-mono">{p.points}</code>
+              <code className="block mt-1 text-[10px] text-[#64748B] break-all leading-snug font-mono">
+                {p.points}
+              </code>
             </div>
           ))
         )}
       </div>
       <div className="p-4 border-t border-black/[0.06]">
-        <button onClick={copyAll} disabled={!savedPolygons.length} className="w-full px-4 py-2.5 rounded-xl text-[12.5px] font-semibold bg-[#0F172A] text-white hover:bg-[#1E293B] disabled:opacity-30 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2">
+        <button
+          onClick={copyAll}
+          disabled={!savedPolygons.length}
+          className="w-full px-4 py-2.5 rounded-xl text-[12.5px] font-semibold bg-[#0F172A] text-white hover:bg-[#1E293B] disabled:opacity-30 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
+        >
           {copyStatus || `Copy All as JSON (${savedPolygons.length})`}
         </button>
-        <div className="text-[10.5px] text-[#94A3B8] text-center mt-2 leading-relaxed">Drag to pan · Scroll to zoom · Click to place point</div>
+        <div className="text-[10.5px] text-[#94A3B8] text-center mt-2 leading-relaxed">
+          Drag to pan · Scroll to zoom · Click to place point
+        </div>
       </div>
     </aside>
   );

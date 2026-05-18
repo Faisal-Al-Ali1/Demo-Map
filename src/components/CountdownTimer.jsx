@@ -41,9 +41,7 @@ export default function CountdownTimer() {
           >
             {pad ? String(v).padStart(2, "0") : v}
           </span>
-          <span className="text-[10.5px] sm:text-[11.5px] text-white/45 mt-2 font-medium">
-            {l}
-          </span>
+          <span className="text-[10.5px] sm:text-[11.5px] text-white/45 mt-2 font-medium">{l}</span>
         </div>
       ))}
     </div>

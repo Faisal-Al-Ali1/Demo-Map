@@ -24,12 +24,12 @@ no content/copy rewrite beyond what motion requires.
 
 ## 2. Animation Stack
 
-| Concern | Choice |
-|---|---|
-| Smooth/inertia scroll | `lenis` |
-| Scroll choreography, pinning, scrubbed parallax, counters | `gsap` + `ScrollTrigger` |
-| React integration / cleanup-safe context | `@gsap/react` (`useGSAP`) |
-| Icon set (replaces emoji) | `lucide-react` |
+| Concern                                                   | Choice                    |
+| --------------------------------------------------------- | ------------------------- |
+| Smooth/inertia scroll                                     | `lenis`                   |
+| Scroll choreography, pinning, scrubbed parallax, counters | `gsap` + `ScrollTrigger`  |
+| React integration / cleanup-safe context                  | `@gsap/react` (`useGSAP`) |
+| Icon set (replaces emoji)                                 | `lucide-react`            |
 
 Rejected: Framer Motion (weak at pinned+scrubbed sequences), CSS-only
 scroll-driven animations (no inertia/pinning, limited support).
@@ -39,6 +39,7 @@ scroll-driven animations (no inertia/pinning, limited support).
 ## 3. Global Motion System
 
 ### 3.1 SmoothScroll provider — `src/lib/SmoothScroll.jsx`
+
 - Initializes Lenis (vertical only; `duration ≈ 1.1`, exponential ease).
 - Syncs Lenis to GSAP: `lenis.on('scroll', ScrollTrigger.update)` and drives
   `lenis.raf` from `gsap.ticker`; `gsap.ticker.lagSmoothing(0)`.
@@ -47,12 +48,14 @@ scroll-driven animations (no inertia/pinning, limited support).
 - Wraps the landing page. Exposes nothing else; sections use ScrollTrigger directly.
 
 ### 3.2 Reduced motion — `src/hooks/useReducedMotion.js` (HARD REQUIREMENT)
+
 - Reads `prefers-reduced-motion: reduce`.
 - When reduced: Lenis is **not** started (native scroll), all parallax/scrub/pin
   effects are skipped, reveals collapse to a short opacity fade (≤150ms) or
   appear instantly. No motion sickness vectors (no large scrubbed movement).
 
 ### 3.3 Reveal primitive — `src/components/Reveal.jsx`
+
 - Props: `as`, `y` (default 28), `delay`, `stagger`, `once` (default true).
 - GSAP `from`: `opacity:0`, `y`, optional `clipPath` inset; `ScrollTrigger`
   start `top 85%`. When `stagger` set, animates direct children in sequence.
@@ -60,10 +63,12 @@ scroll-driven animations (no inertia/pinning, limited support).
 - Direction-agnostic: uses `y` (vertical), never `x`, so RTL is unaffected.
 
 ### 3.4 Scroll progress — `src/components/ScrollProgress.jsx`
+
 - Fixed 2px top bar, scaleX driven by ScrollTrigger page progress.
 - Hidden under reduced motion.
 
 ### 3.5 Pacing tokens
+
 - Eases: `power3.out` (reveals), `expo.out` (hero), `none` (scrubbed).
 - Durations: reveal 0.9s, hero beats 0.7–1.0s, stagger 0.08–0.12s.
 
@@ -72,11 +77,13 @@ scroll-driven animations (no inertia/pinning, limited support).
 ## 4. Per-Section Specification
 
 ### 4.1 Navbar — `src/components/Navbar.jsx` (motion only)
+
 - Starts transparent (over hero). A ScrollTrigger toggles a "scrolled" state
   after ~80vh: background → `#0B1929/95` + blur + bottom border (current style).
 - Logo: subtle scale-in on first load. No layout/markup changes to links.
 
 ### 4.2 Hero `#home` — `src/pages/LandingPage.jsx` (restructured: video)
+
 - Background becomes a full-bleed muted, `playsInline`, `loop`, `autoPlay`
   `<video src="/hero.mp4">` with `poster="/This is baghdad.jpg"`.
 - **Fallback chain:** if `hero.mp4` fails/absent → show existing building image
@@ -90,16 +97,19 @@ scroll-driven animations (no inertia/pinning, limited support).
 - Video paused when offscreen (IntersectionObserver) for performance.
 
 ### 4.3 InfoStrip — (motion only)
+
 - Floating card reveals (y+fade) when it enters.
 - The 4 values: numeric parts count up via GSAP; text values fade/slide in.
 
 ### 4.4 ImageBanner — **restructured → pinned + scrubbed**
+
 - Becomes `min-h-screen`. Pinned for ~1 viewport while a scrubbed timeline runs:
   background image scales 1.0→1.15, headline does a line-mask reveal, subtitle
   fades. Unpins and normal flow resumes.
 - Reduced motion: static image + instant text (no pin, no scrub).
 
 ### 4.5 About `#about` — **restructured → cinematic editorial**
+
 - Larger type scale and vertical rhythm.
 - Image column wrapped in a parallax wrapper (moves slower than text column,
   scrubbed `yPercent`). Image entrance: clip-path reveal.
@@ -108,26 +118,32 @@ scroll-driven animations (no inertia/pinning, limited support).
   count on the numeric token, keep existing glyphs).
 
 ### 4.6 History `#history` — **restructured → pinned narrative**
+
 - Section pinned briefly. Oversized faint backdrop typography `1976 → 2026`
   parallaxes behind the content.
 - Heading holds while the two paragraphs reveal line-by-line on scrub.
 - Reduced motion: standard stacked layout, simple fades, no pin.
 
 ### 4.7 Exhibitor `#exhibitor` — (motion only)
+
 - Heading line reveal; stat tiles stagger in (scale 0.96→1 + fade); CTA subtle.
 
 ### 4.8 Sponsor `#sponsors` — (motion only)
+
 - Heading reveal; tier cards stagger with slight tilt-in (rotateX 4°→0).
 - Radial gold glow gets a slow opacity/scale ambient loop (paused on reduced).
 
 ### 4.9 News — (motion only)
+
 - Cards stagger up on enter; in-card image gets a small scrubbed parallax;
   existing hover-scale retained.
 
 ### 4.10 Footer — (motion only)
+
 - Columns stagger-reveal on enter.
 
 ### 4.11 Icons
+
 - Replace emoji (InfoStrip, Exhibitor `🏢🌍📅🏛`, Sponsor checkmarks already SVG)
   with `lucide-react` equivalents for a consistent refined line aesthetic.
   Existing inline SVGs may remain or be swapped for Lucide for consistency.
@@ -139,12 +155,14 @@ scroll-driven animations (no inertia/pinning, limited support).
 **Add deps:** `gsap`, `@gsap/react`, `lenis`, `lucide-react`.
 
 **New files:**
+
 - `src/lib/SmoothScroll.jsx`
 - `src/components/Reveal.jsx`
 - `src/components/ScrollProgress.jsx`
 - `src/hooks/useReducedMotion.js`
 
 **Modified:**
+
 - `src/pages/LandingPage.jsx` — wrap in SmoothScroll + ScrollProgress;
   restructure Hero (video), ImageBanner (pin), About (parallax+counters),
   History (pinned narrative); wrap remaining sections in `<Reveal>`.

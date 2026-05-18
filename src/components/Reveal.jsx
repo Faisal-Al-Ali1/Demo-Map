@@ -61,9 +61,7 @@ export default function Reveal({
           scrollTrigger: {
             trigger: el,
             start: "top 85%",
-            toggleActions: once
-              ? "play none none none"
-              : "play none none reverse",
+            toggleActions: once ? "play none none none" : "play none none reverse",
           },
         },
       );

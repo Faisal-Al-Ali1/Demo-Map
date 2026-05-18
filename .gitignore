@@ -1,3 +1,12 @@
+# Playwright MCP artifacts
+playwright-state.json
+full-page-scroll.png
+test-results/
+playwright-report/
+
+# Design specs / internal docs
+docs/
+
 # Logs
 logs
 *.log
