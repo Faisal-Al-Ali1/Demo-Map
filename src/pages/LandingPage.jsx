@@ -124,7 +124,7 @@ function HeroSection() {
       {/* Background image */}
       <div ref={media} className="absolute inset-0 will-change-transform">
         <img
-          src="/public/preview (2).jpg"
+          src="/preview%20(2).jpg"
           alt=""
           className={
             "absolute inset-0 w-full h-full object-cover opacity-50 " +
@@ -302,7 +302,7 @@ function VideoSection() {
           aria-label="تشغيل الفيديو"
         >
           <img
-            src="/public/preview.jpg"
+            src="/preview.jpg"
             alt=""
             className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.02]"
           />
@@ -389,7 +389,7 @@ function VideoSection() {
               className="w-full h-full rounded-xl"
               controls
               src="/hero.mp4"
-              poster="/This%20is%20baghdad.jpg"
+              poster="/preview.jpg"
             />
           </div>
         </div>
