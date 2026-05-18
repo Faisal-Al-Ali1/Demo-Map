@@ -3,6 +3,10 @@ playwright-state.json
 full-page-scroll.png
 test-results/
 playwright-report/
+.playwright-mcp/
+
+# Claude Code local config
+.claude/settings.local.json
 
 # Design specs / internal docs
 docs/
